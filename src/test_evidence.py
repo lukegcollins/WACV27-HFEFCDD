@@ -93,7 +93,7 @@ def test_no_bulk_in_tree():
     if not is_git_checkout(ROOT):
         pytest.skip("not a git checkout (for example a Download ZIP), so there is no list of tracked files to check")
     tracked = git_ls_files(ROOT)
-    assert not [f for f in tracked if f.endswith((".npz", ".safetensors", ".ckpt"))]
+    assert not [f for f in tracked if f.endswith((".npz", ".safetensors", ".ckpt", ".pth", ".pt"))]
     assert not [f for f in tracked if (ROOT / f).stat().st_size > 5 * 1024 * 1024]
     assert not [f for f in tracked if f.endswith(".log")]
 

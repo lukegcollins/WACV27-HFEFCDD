@@ -14,6 +14,8 @@ data/*
 *.parquet
 *.safetensors
 *.ckpt
+*.pth
+*.pt
 
 # editor
 .vscode/

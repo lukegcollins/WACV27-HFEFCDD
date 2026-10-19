@@ -17,9 +17,15 @@ SCRIPT = "src/tables/supp_tables.py"
 # fixture cell counts: the printed table's cells, counted once
 COUNTS = {"tableS1": 8, "tableS2": 14, "tableS3": 15, "tableS4": 20, "tableS5": 20, "tableS6": 30}
 SCRIPT_ARG = {"tableS1": "S1", "tableS2": "S2", "tableS3": "S3", "tableS4": "S4", "tableS5": "S5", "tableS6": "S6"}
-INLINE_COUNT = 163
-# inline claims by kind; a recorded value ships only as a constant from runs that are not released
-INLINE_KINDS = ("output", "recorded", "descriptive", "table")
+INLINE_COUNT = 167
+# inline claims by kind:
+#   output       evaluated from a shipped file by the expression in `key`
+#   recorded     a constant that ships only as a record of runs that are not released
+#   descriptive  a configuration fact of the testbed, with the reason in `key`
+#   table        repeats a fixture cell (`source` is the table, `key` is "row|column")
+#   computed     recomputed at test time from the shipped scores by a named repository script (`source` is the
+#                script, `key` the printed field or fields, separated by ";")
+INLINE_KINDS = ("output", "recorded", "descriptive", "table", "computed")
 RECORDED = {("main:generality", "seed-42 pre-audit grouping (pp)")}
 
 NUMBER = re.compile(r"[+−-]?\d+(?:,\d{3})*(?:\.\d+)?")
@@ -168,9 +174,12 @@ def test_inline_kinds_are_known_and_fields_filled():
         if r["kind"] == "output":
             assert r["source"] and not r["source"].startswith("/"), r
         if r["kind"] == "table":
-            assert "|" in r["key"] and r["source"].startswith("tableS"), r
+            assert "|" in r["key"] and re.fullmatch(r"table(?:[1-4]|S[1-6])", r["source"]), r
+        if r["kind"] == "computed":
+            assert r["source"].startswith("src/") and (REPO / r["source"]).is_file(), r
+            assert all(re.fullmatch(r"[a-z0-9_]+", k) for k in r["key"].split(";")), r
     # output claims dominate; descriptive claims are configuration facts only
-    assert kinds == {"output": 147, "recorded": 1, "descriptive": 7, "table": 8}, kinds
+    assert kinds == {"output": 147, "recorded": 1, "descriptive": 7, "table": 9, "computed": 3}, kinds
     recorded = {(r["section"], r["claim"]) for r in read_csv("inline_sources.csv") if r["kind"] == "recorded"}
     assert recorded == RECORDED  # the list of recorded rows cannot grow silently
     for r in read_csv("inline_sources.csv"):
@@ -188,12 +197,42 @@ def test_descriptive_claims_have_a_nonempty_value_and_reason():
 
 
 def test_table_claims_repeat_a_fixture_cell():
+    """A table claim prints the cell as the table does, or, marked "~", the cell rounded to fewer decimals."""
     values = {(r["section"], r["claim"]): r["value"] for r in read_csv("inline.csv")}
     for r in read_csv("inline_sources.csv"):
         if r["kind"] == "table":
             row, col = r["key"].rsplit("|", 1)
             cell = load(r["source"])[(row, col)]
-            assert cell == values[(r["section"], r["claim"])], f"{r['claim']}: {cell}"
+            value = values[(r["section"], r["claim"])]
+            if value.startswith("~"):
+                assert agrees(value[1:], to_float(cell)), f"{r['claim']}: {cell}"
+            else:
+                assert cell == value, f"{r['claim']}: {cell}"
+
+
+def run_computed(script):
+    """{field: value} printed by a computed-claim script (one 'field<TAB>value' line each)."""
+    fields = {}
+    for line in run_script(script).splitlines():
+        name, _, value = line.partition("\t")
+        if value:
+            fields[name] = float(value)
+    return fields
+
+
+def test_computed_claims_agree_with_their_scripts():
+    """Each computed claim is recomputed from the shipped scores by its script and agrees with the paper."""
+    printed = {(r["section"], r["claim"]): r["value"] for r in read_csv("inline.csv")}
+    rows = [r for r in read_csv("inline_sources.csv") if r["kind"] == "computed"]
+    assert rows
+    fields = {script: run_computed(script) for script in sorted({r["source"] for r in rows})}
+    failures = []
+    for r in rows:
+        key = (r["section"], r["claim"])
+        values = [fields[r["source"]][k] for k in r["key"].split(";")]
+        if not claim_agrees(printed[key], values):
+            failures.append((key, printed[key], values))
+    assert not failures, failures
 
 
 def test_output_claims_agree_with_the_shipped_outputs():

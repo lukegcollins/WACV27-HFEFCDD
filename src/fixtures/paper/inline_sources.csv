@@ -19,6 +19,7 @@ main:setup,evaluation datasets,descriptive,,"the size of the evaluation testbed 
 main:setup,held-out units under LOFO,output,analysis/family_robustness_dfdm_alias/family_robustness.json,P('groupings/paper/n_units')
 main:setup,DFDM reals shared with Celeb-DF-v2,output,scores/dinov3--32FA_s42/per_dataset/DFDM-C23/videos.csv+scores/dinov3--32FA_s42/per_dataset/CDFv2/videos.csv,"shared_reals(0,1);reals(1)"
 main:setup,seeds,output,analysis/operating_points_dfdm_alias/operating_points.json,P('seeds/0');P('seeds/1');P('seeds/2')
+main:setup,FREQ-DCT standalone AUC (approximate),table,table1,FREQ-DCT|macro AUC
 main:results,"expert macro-AUC spread, FREQ-DCT to DINOv3 (pp)",output,analysis/perfamily_dfdm_alias/perfamily.json,100*(P('rows/dinov3/macro/mean')-P('rows/freq/macro/mean'))
 main:results,"fused macro-AUC band, low",output,analysis/operating_points_dfdm_alias/operating_points.json,P('by_protocol/lofo/rank/auc/gate/mean')
 main:results,"fused macro-AUC band, high",output,analysis/operating_points_dfdm_alias/operating_points.json,P('by_protocol/lofo/rank/auc/invb/mean')
@@ -75,6 +76,9 @@ supp:theorem,gap between gate and recalibrated mean,output,analysis/operating_po
 supp:proof,realisable combiners macro AUC,output,analysis/operating_points_dfdm_alias/operating_points.json,P('by_protocol/lofo/rank/auc/invb/mean')
 supp:proof,"Brier gap, raw mean fusion to soft gate",output,analysis/tier1_theorem_k4/tier1_theorem.json,P('by_k/4/mean_fusion_brier')-P('by_k/4/gate_soft_brier')
 supp:proof,Brier gap after one isotonic pass,output,analysis/operating_points_dfdm_alias/operating_points.json+analysis/tier1_theorem_k4/tier1_theorem.json,P('by_protocol/crossfit/calib/mean_iso/brier/values/0')-Q('by_k/4/gate_soft_brier')
+supp:proof,"empirical check of step (v), videos (LOFO, seed 42)",computed,src/tables/interval_check.py,n_videos
+supp:proof,"empirical check of step (v), stack outside the interval (% of videos)",computed,src/tables/interval_check.py,outside_pct_stack
+supp:proof,"empirical check of step (v), mean, INV-B and gate outside the interval (% of videos; the paper: within it on every video)",computed,src/tables/interval_check.py,outside_pct_mean;outside_pct_invb;outside_pct_gate
 supp:equivalence,paired gate-mean LOFO (pp),output,analysis/equivalence_dfdm_alias_featprobe/equivalence.json,100*P('gate_minus_mean/ci/delta')
 supp:equivalence,bootstrap SE (pp),output,analysis/equivalence_dfdm_alias_featprobe/equivalence.json,100*P('gate_minus_mean/equivalence/se')
 supp:equivalence,"difference of seed means, gate-mean (pp)",output,analysis/leakage_table_dfdm_alias/leakage_table.json,100*P('rows/lofo/gate_minus_mean/auc/delta')

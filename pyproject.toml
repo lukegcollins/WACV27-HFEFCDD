@@ -26,7 +26,7 @@ package = false
 
 [tool.pytest.ini_options]
 testpaths = ["src"]
-norecursedirs = ["data", ".venv", "results", "figures", "pdfs", "method"]
+norecursedirs = ["data", ".venv", "results", "figures", "pdfs"]
 python_files = ["test_*.py"]
 addopts = "-ra"
 markers = ["slow: the full Tier A recompute (src/test_reproduce.py); skipped unless TIER_A=1"]
@@ -34,4 +34,4 @@ markers = ["slow: the full Tier A recompute (src/test_reproduce.py); skipped unl
 [tool.ruff]
 line-length = 120
 target-version = "py312"
-exclude = ["data", "method"]
+exclude = ["data"]

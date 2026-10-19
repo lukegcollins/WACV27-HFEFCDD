@@ -1,12 +1,15 @@
-"""Regenerate every figure of the paper into figures/.
+"""Regenerate the figures of the paper into figures/ (or --out DIR).
 
   Fig. 2  (fig2_generality)  and Fig. S3 (figS3_bars) are re-drawn from the analysis outputs by
-  routing.run_generality_figures (root: results/analysis/generality_dfdm_alias).
+  routing.run_generality_figures (root: results/analysis/generality_dfdm_alias). They need matplotlib only.
   Fig. 1 (fig1_protocols), Fig. S1 (figS1_pipelines) and Fig. S2 (figS2_leakage) are TikZ schematics
   with no data behind them; they are cropped from the shipped camera-ready PDFs in pdfs/
-  (pdftocairo, ghostscript, pdftoppm).
+  (pdftocairo, ghostscript, pdftoppm, pdfinfo). Only the crops need those tools.
 
-Usage:  uv run python src/figures/make_figures.py [--out DIR]
+Usage:  uv run python src/figures/make_figures.py [--only generated|crops|all] [--out DIR]
+        --only generated   the two matplotlib figures
+        --only crops       the three cropped schematics (needs poppler-utils and ghostscript)
+        --only all         both (the default)
 """
 
 from __future__ import annotations
@@ -34,6 +37,8 @@ CROPS = [
 ]
 PAGE_WIDTH, PAGE_HEIGHT = 612, 792  # US letter, both PDFs
 TOOLS = {"pdftocairo": "poppler-utils", "pdftoppm": "poppler-utils", "pdfinfo": "poppler-utils", "gs": "ghostscript"}
+# the two redrawn figures: (name written by routing.run_generality_figures, output stem)
+GENERATED = [("generality_2x2", "fig2_generality"), ("generality_bars", "figS3_bars")]
 
 
 def check_tools() -> None:
@@ -112,22 +117,30 @@ def regenerate(out: Path, tmp: Path) -> None:
         cwd=SRC,
         stdout=subprocess.DEVNULL,
     )
-    for name, stem in (("generality_2x2", "fig2_generality"), ("generality_bars", "figS3_bars")):
+    for name, stem in GENERATED:
         for suffix in ("pdf", "png"):
             shutil.copyfile(gen / f"{name}.{suffix}", out / f"{stem}.{suffix}")
 
 
 def main() -> None:
-    check_tools()
-    ap = argparse.ArgumentParser()
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--out", type=Path, default=REPO / "figures")
-    out = ap.parse_args().out
-    out.mkdir(parents=True, exist_ok=True)
+    ap.add_argument("--only", choices=("generated", "crops", "all"), default="all",
+                    help="generated: the two matplotlib figures; crops: the three schematics cut from the PDFs "
+                         "(needs poppler-utils and ghostscript); all: both (default)")
+    a = ap.parse_args()
+    do_generated, do_crops = a.only in ("generated", "all"), a.only in ("crops", "all")
+    if do_crops:
+        check_tools()
+    a.out.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as t:
         tmp = Path(t)
-        regenerate(out, tmp)
-        crop(out, tmp)
-    print(f"wrote 5 figures (pdf + png) to {out}")
+        if do_generated:
+            regenerate(a.out, tmp)
+        if do_crops:
+            crop(a.out, tmp)
+    n = len(GENERATED) * do_generated + len(CROPS) * do_crops
+    print(f"wrote {n} figures (pdf + png) to {a.out}")
 
 
 if __name__ == "__main__":

@@ -20,6 +20,7 @@ import pytest
 
 import paperfix
 import reproduce
+from conftest import RUN_TIER_A, TIER_A_REASON
 
 ROOT = Path(__file__).resolve().parent.parent
 MANIFEST = ROOT / "MANIFEST.md"
@@ -38,12 +39,16 @@ EXPECTED = {
 STATUSES = (
     "regenerates from shipped outputs",
     "recomputes from shipped scores (Tier A)",
+    "recomputes from shipped probe cells (Tier A)",
+    "recomputed at test time from shipped scores",
     "needs features (not shipped)",
     "typed from ",
     "static (TikZ in the paper source)",
     "needs a GPU",
 )
-TIER_A = "recomputes from shipped scores (Tier A)"
+TIER_A_SCORES = "recomputes from shipped scores (Tier A)"
+TIER_A_PROBE_CELLS = "recomputes from shipped probe cells (Tier A)"
+TIER_A = (TIER_A_SCORES, TIER_A_PROBE_CELLS)
 SKIP_STATUS = ("needs features (not shipped)", "needs a GPU")
 COMMAND = re.compile(r"`uv run python ([^`]+)`")
 FIGURE_TOOLS = ("pdftocairo", "pdftoppm", "pdfinfo", "gs")
@@ -159,6 +164,36 @@ def test_tier_a_rows_are_exactly_the_recomputed_entries():
     assert listed == set(named)
 
 
+def _reads_scores(name: str) -> bool:
+    """True when a Tier A entry, or an entry whose output it reads, runs on results/scores."""
+    entry = reproduce.BY_NAME[name]
+    return any("{scores}" in a for a in entry.args) or any(_reads_scores(n) for n in entry.needs)
+
+
+def test_tier_a_status_names_what_each_entry_reads():
+    """Entries that recompute from the shipped probe cells, not the scores, carry the probe-cell status."""
+    status = {}
+    for cells in manifest_rows(MANIFEST):
+        found = re.findall(r"reproduce\.py --only (\S+)`", cells[2])
+        if found and cells[4].startswith(TIER_A):
+            status[found[0]] = TIER_A_SCORES if cells[4].startswith(TIER_A_SCORES) else TIER_A_PROBE_CELLS
+    want = {name: TIER_A_SCORES if _reads_scores(name) else TIER_A_PROBE_CELLS for name in reproduce.BY_NAME}
+    assert status == want
+    assert sum(s == TIER_A_PROBE_CELLS for s in want.values()) == 7
+
+
+def test_manifest_inline_counts_match_the_fixture():
+    """The '(N numbers)' of the inline rows add up, per section, to the claims of inline.csv."""
+    with open(paperfix.FIXTURES / "inline.csv", newline="", encoding="utf-8") as handle:
+        sections = [r["section"] for r in csv.DictReader(handle)]
+    stated: dict[str, int] = {}
+    for cells in manifest_rows(MANIFEST):
+        if cells[0].startswith("inline:"):
+            section = cells[0].split("`")[1]
+            stated[section] = stated.get(section, 0) + int(re.search(r"\((\d+) numbers?\)", cells[1]).group(1))
+    assert stated == {s: sections.count(s) for s in dict.fromkeys(sections)}
+
+
 def test_features_and_gpu_rows_match_the_report():
     """The report lists outputs that need features and one that needs a GPU, and the MANIFEST says so."""
     report = REPORT.read_text(encoding="utf-8")
@@ -203,6 +238,15 @@ PRINTS = {
 INLINE_COMMAND = "src/tables/supp_tables.py inline"
 
 
+def computed_claims() -> list[tuple[str, list[str], str]]:
+    """(script, printed fields, value in the paper) for every inline claim of kind computed."""
+    with open(paperfix.FIXTURES / "inline.csv", newline="", encoding="utf-8") as handle:
+        printed = {(r["section"], r["claim"]): r["value"] for r in csv.DictReader(handle)}
+    with open(paperfix.FIXTURES / "inline_sources.csv", newline="", encoding="utf-8") as handle:
+        return [(r["source"], r["key"].split(";"), printed[(r["section"], r["claim"])])
+                for r in csv.DictReader(handle) if r["kind"] == "computed"]
+
+
 def check_printed_values(words: list[str], stdout: str) -> None:
     """A command that prints paper values must print the fixture's values (read from the CSVs, not typed here)."""
     command = " ".join(words)
@@ -226,23 +270,40 @@ def check_printed_values(words: list[str], stdout: str) -> None:
                     checked += 1
                     assert any(paperfix.agrees(value, x) for x in printed[key]), f"inline {key}: paper {value}"
         assert checked > 100, checked
+    elif command in {script for script, _, _ in computed_claims()}:
+        fields = {}
+        for line in text.splitlines():
+            name, _, value = line.partition("\t")
+            if value:
+                fields[name] = float(value)
+        checked = 0
+        for script, keys, value in computed_claims():
+            if script == command:
+                want = re.findall(r"\d[\d,]*(?:\.\d+)?", value)
+                assert len(want) == 1 and all(paperfix.agrees(want[0], fields[k]) for k in keys), (keys, value)
+                checked += 1
+        assert checked
 
 
 @pytest.mark.parametrize("args,statuses", COMMANDS, ids=[a for a, _ in COMMANDS])
-def test_manifest_commands_run_from_root(args, statuses):
+def test_manifest_commands_run_from_root(args, statuses, tmp_path):
     """Run one command from the repository root with the figure-test environment; tracked files stay unchanged."""
     words = shlex.split(args)
     assert (ROOT / words[0]).is_file(), f"{words[0]} is not a file under the repository root"
     if all(s.startswith(SKIP_STATUS) for s in statuses):
         pytest.skip("needs features (per-frame features are not shipped) or a GPU")
-    if words[0] == "src/reproduce.py" and "--list" not in words:
-        pytest.skip("Tier A recompute: about 70 minutes of CPU for the full run; src/test_reproduce.py checks the "
-                    "canary and, with TIER_A=1, every entry")
-    if words[0] == "src/figures/make_figures.py" and any(shutil.which(t) is None for t in FIGURE_TOOLS):
-        pytest.skip("needs poppler-utils and ghostscript on the path")
+    if words[0] == "src/reproduce.py" and "--list" not in words and not RUN_TIER_A:
+        pytest.skip(TIER_A_REASON)
+    run = list(words)
+    if words[0] == "src/figures/make_figures.py":
+        only = words[words.index("--only") + 1] if "--only" in words else "all"
+        if only != "generated" and any(shutil.which(t) is None for t in FIGURE_TOOLS):
+            pytest.skip("the crops need poppler-utils and ghostscript on the path; src/figures/test_figures.py "
+                        "checks the two matplotlib figures without them")
+        run += ["--out", str(tmp_path)]  # never into the tracked figures/
     env = dict(os.environ, MPLBACKEND="Agg", SOURCE_DATE_EPOCH="0")
     before = _tracked_state()
-    done = subprocess.run([sys.executable, *words], cwd=ROOT, env=env, capture_output=True, text=True, check=False)
+    done = subprocess.run([sys.executable, *run], cwd=ROOT, env=env, capture_output=True, text=True, check=False)
     assert done.returncode == 0, f"{args}\n{done.stderr}"
     check_printed_values(words, done.stdout)
     if before is not None:
@@ -401,15 +462,6 @@ def test_results_readme_counts_the_score_trees():
     assert named and int(named.group(1)) == len(trees) == 22
 
 
-def test_source_md_item_six_states_each_sentence_once():
-    text = (ROOT / "src" / "routing" / "SOURCE.md").read_text(encoding="utf-8")
-    item = re.search(r"^6\. (.*?)^7\. ", text, re.MULTILINE | re.DOTALL).group(1)
-    sentences = [" ".join(s.split()) for s in re.split(r"(?<=\.)\s+", item) if s.strip()]
-    assert len(sentences) == len(set(sentences)), sentences
-    assert "In detail" not in item
-    assert "Comment-only edit" in text
-
-
 def _docstring_lines(tree: ast.AST) -> set[int]:
     lines: set[int] = set()
     for node in ast.walk(tree):
@@ -471,7 +523,23 @@ AMERICAN = re.compile(
     r"recogni[sz]e[sd]?|summari[sz]e[sd]?|organi[sz]ation|license[sd]?)\b"
 )
 AMERICAN_ISE = re.compile(r"\b(analyz\w*|behavior\w*|normaliz\w*|optimiz\w*|color\w*|artifact\w*|recogniz\w*|summariz\w*)\b")
-HOST_PATHS = re.compile(r"/home|/mnt|hades|poseidon", re.IGNORECASE)
+HOST_PATHS = re.compile(r"/(?:home|mnt|media)/", re.IGNORECASE)
+# machine and directory names that must not appear, held as sha256 digests of the lower-case name so that the list
+# itself publishes none of them (extract_trained_parts.py takes such names at run time for the same reason)
+HOST_NAME_DIGESTS = {
+    "915320dfdd5b3b49a99bc9d67d33458b52cc7f59b4c33340ab3822d80e494a93",
+    "f9f66427da5cc2c77c7c049005f56baf213fae6ebc9afb96c26822e80bf5d2cf",
+    "bc1a23db1b49a9ab4751bd7773155684fd56264536f2f71ce38747988909889b",
+}
+# verbatim material: shipped outputs and evidence, the camera-ready PDFs and the lock file
+VERBATIM = ("results/scores/", "results/analysis/", "results/probe/", "results/evidence/", "results/efficiency/",
+            "pdfs/", "uv.lock")
+
+
+def host_names(text: str) -> list[str]:
+    """Words of ``text`` whose lower-case sha256 is a listed machine or directory name."""
+    words = set(re.findall(r"[A-Za-z0-9_]+", text))
+    return sorted(w for w in words if hashlib.sha256(w.lower().encode("utf-8")).hexdigest() in HOST_NAME_DIGESTS)
 
 
 @pytest.mark.parametrize("path", PROSE, ids=lambda p: p.relative_to(ROOT).as_posix())
@@ -488,6 +556,20 @@ def test_reader_docs_use_british_english_and_no_host_paths(path):
     found = AMERICAN.findall(stripped) + AMERICAN_ISE.findall(stripped)
     assert not found, found
     assert not HOST_PATHS.findall(text), HOST_PATHS.findall(text)
+    assert not host_names(text)
+
+
+def test_no_host_paths_or_names_in_tracked_text():
+    """No tracked text outside verbatim material names a machine, a home directory or a mount point."""
+    bad = []
+    for path in _tracked_files():
+        rel = path.relative_to(ROOT).as_posix()
+        if rel.startswith(VERBATIM):
+            continue
+        text = _read_text(path)
+        if text is not None and (HOST_PATHS.search(text) or host_names(text)):
+            bad.append(rel)
+    assert not bad, bad
 
 
 def test_the_equivalence_note_is_explained_and_the_output_is_untouched():

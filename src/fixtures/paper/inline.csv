@@ -19,6 +19,7 @@ main:setup,evaluation datasets,22
 main:setup,held-out units under LOFO,12
 main:setup,DFDM reals shared with Celeb-DF-v2,48 of 178
 main:setup,seeds,"42, 137, 1729"
+main:setup,FREQ-DCT standalone AUC (approximate),~0.68
 main:results,"expert macro-AUC spread, FREQ-DCT to DINOv3 (pp)",25
 main:results,"fused macro-AUC band, low",0.946
 main:results,"fused macro-AUC band, high",0.949
@@ -75,6 +76,9 @@ supp:theorem,gap between gate and recalibrated mean,0.003
 supp:proof,realisable combiners macro AUC,0.949
 supp:proof,"Brier gap, raw mean fusion to soft gate",0.021
 supp:proof,Brier gap after one isotonic pass,0.003
+supp:proof,"empirical check of step (v), videos (LOFO, seed 42)","43,452"
+supp:proof,"empirical check of step (v), stack outside the interval (% of videos)",34%
+supp:proof,"empirical check of step (v), mean, INV-B and gate outside the interval (% of videos; the paper: within it on every video)",0
 supp:equivalence,paired gate-mean LOFO (pp),−0.09
 supp:equivalence,bootstrap SE (pp),0.14
 supp:equivalence,"difference of seed means, gate-mean (pp)",−0.07

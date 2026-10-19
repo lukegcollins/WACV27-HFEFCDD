@@ -5,6 +5,8 @@ Format only: every cell is read from a shipped JSON file, rounded to the paper's
 The only arithmetic is the unit change from an AUC-scale difference to percentage points (x100), and in
 Table 4 the sign of the AURC difference: the shipped delta is best-single minus INV-B, the paper prints
 INV-B minus best-single (negative is better, as selective risk is lower-is-better), so the sign flips.
+Table 1 prints each cell as mean ± std over the three seeds, both read from the same shipped entry ("mean" and
+"std"); FSFM is frozen and scored once, so its row carries no spread, as in the paper.
 
 Usage: python src/tables/main_tables.py {table1|table2|table3|table4|all}
 
@@ -31,6 +33,8 @@ PROBE = RESULTS / "probe" / "feature_probe_dfdm_alias" / "multiseed" / "feature_
 MINUS = "−"
 # the paper's row order and labels -> the experts' keys in perfamily.json
 EXPERTS = [("DINOv3", "dinov3"), ("V-JEPA 2.1", "vjepa"), ("FREQ-DCT", "freq"), ("FSFM", "fsfm")]
+# experts scored once (frozen): Table 1 prints their mean without a spread
+SINGLE_SCORING = {"fsfm"}
 # the paper's family column labels -> the keys in perfamily.json
 FAMILIES = [("CDF", "CDF"), ("DFDC", "DFDC"), ("DS", "DS"), ("FFpp", "FFpp"), ("DFD", "DFD-C23"), ("DeFo", "DeFo"),
             ("FAVC", "FAVC"), ("FFIW", "FFIW10K"), ("IDFv1", "IDFv1"), ("KoDF", "KoDF-BM"), ("PGF", "PGF"),
@@ -57,22 +61,30 @@ def line(label, cells, width):
     return f"{label:<{width}}" + " ".join(f"{c:>8}" for c in cells)
 
 
+def mean_std(entry, spread=True):
+    """A shipped {"mean", "std", ...} entry as the paper prints it: mean ± std, three decimals each."""
+    return f"{entry['mean']:.3f} ± {entry['std']:.3f}" if spread else f"{entry['mean']:.3f}"
+
+
 def table1():
     ops = _load(OPERATING)["by_protocol"]["lofo"]
     perfamily = _load(PERFAMILY)["rows"]
     probe = _load(PROBE)
-    out = ["Table 1: single experts and fusion rules, honest LOFO, macro / micro AUC, pAUC, TPR and Brier",
-           line("", ["macro AUC", "micro AUC", "pAUC@5%", "TPR@1%FPR", "Brier↓"], 26)]
+    width = 15
+    out = [("Table 1: single experts and fusion rules, honest LOFO, macro / micro AUC, pAUC, TPR and Brier "
+            "(mean ± std over three seeds)"),
+           f"{'':<26}" + " ".join(f"{c:>{width}}" for c in ("macro AUC", "micro AUC", "pAUC@5%", "TPR@1%FPR",
+                                                             "Brier↓"))]
     for label, key in EXPERTS:
-        cells = [f"{perfamily[key]['macro']['mean']:.3f}", f"{perfamily[key]['micro']['mean']:.3f}", "--", "--", "--"]
-        out.append(line(label, cells, 26))
+        spread = key not in SINGLE_SCORING
+        cells = [mean_std(perfamily[key]["macro"], spread), mean_std(perfamily[key]["micro"], spread), "--", "--", "--"]
+        out.append(f"{label:<26}" + " ".join(f"{c:>{width}}" for c in cells))
     for label, key in FUSION:
-        cells = [ops["rank"]["auc"][key]["mean"], ops["robustness"]["micro"]["auc"][key]["mean"],
-                 ops["rank"]["pauc5"][key]["mean"], ops["rank"]["tpr1"][key]["mean"],
-                 ops["calib"]["recal_brier"][key]["mean"]]
-        out.append(line(label, [f"{c:.3f}" for c in cells], 26))
-    cells = [probe["macro_auc"]["probe"]["mean"], probe["micro_auc"]["probe"]["mean"]]
-    out.append(line("feature-fusion", [f"{c:.3f}" for c in cells] + ["--", "--", "--"], 26))
+        cells = [ops["rank"]["auc"][key], ops["robustness"]["micro"]["auc"][key], ops["rank"]["pauc5"][key],
+                 ops["rank"]["tpr1"][key], ops["calib"]["recal_brier"][key]]
+        out.append(f"{label:<26}" + " ".join(f"{mean_std(c):>{width}}" for c in cells))
+    cells = [mean_std(probe["macro_auc"]["probe"]), mean_std(probe["micro_auc"]["probe"]), "--", "--", "--"]
+    out.append(f"{'feature-fusion':<26}" + " ".join(f"{c:>{width}}" for c in cells))
     return "\n".join(out)
 
 

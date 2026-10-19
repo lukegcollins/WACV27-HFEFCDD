@@ -2,19 +2,17 @@
 
 import json
 import math
-import os
 import shutil
 
 import pytest
 
 import reproduce
-from conftest import REPO
+from conftest import REPO, RUN_TIER_A, TIER_A_REASON
 
 SHIPPED_OP = REPO / "results" / "analysis" / "operating_points_dfdm_alias" / "operating_points.json"
 # per-seed cells of one LOFO block: rank 3 metrics x 5 combiners, calibration 14, video-weighted rank 15, AURC 5,
 # plus the best-single name
 LOFO_SEED_CELLS = 15 + 14 + 15 + 5 + 1
-RUN_SLOW = os.environ.get("TIER_A") == "1"
 
 
 def test_canary_recompute(tmp_path):
@@ -88,8 +86,7 @@ def test_ignore_list_is_volatile_only():
 
 
 @pytest.mark.slow
-@pytest.mark.skipif(not RUN_SLOW, reason="full Tier A recompute (about an hour of CPU); run with TIER_A=1 uv run "
-                    "pytest -m slow src/test_reproduce.py")
+@pytest.mark.skipif(not RUN_TIER_A, reason=TIER_A_REASON)
 def test_reproduce_equals_shipped(tmp_path):
     """Every entry, recomputed from the shipped scores, equals its shipped output."""
     for entry in reproduce.ENTRIES:

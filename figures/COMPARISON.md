@@ -16,4 +16,12 @@ Each regenerated figure was rendered with `pdftoppm -r 100` and compared with th
 Root choice: `generality_dfdm_alias` is the camera-ready-named root. `generality_dfdm_alias_repro_2026-09-23`
 yields byte-identical figure PDFs and PNGs, so the choice does not change the output.
 The PDF crops are cut by ghostscript (pdfTeX, which pdfcrop uses, writes an unpinnable random /ID); the volatile
-/ID and XMP uuid are overwritten, so a second run is byte-identical.
+/ID and XMP uuid are overwritten, so a second run with the same toolchain is byte-identical.
+
+Toolchain: the committed files were made with matplotlib 3.10.8 (the pin in `uv.lock`) for the two redrawn figures,
+and with GPL Ghostscript 9.55.0 and poppler 22.02.0 (`pdftocairo`, `pdftoppm`, `pdfinfo`) for the three crops; each
+PDF's Producer field records its tool. Other versions give visually identical files with different bytes, so running
+`make_figures.py` into `figures/` with another toolchain shows the tracked files as changed. The tests never write
+into `figures/` and never compare bytes with these files: they regenerate into a temporary directory and check that
+each file is rewritten, larger than 10 KB, carries the PDF or PNG signature, and, for the crops, has the page size of
+its crop box.
