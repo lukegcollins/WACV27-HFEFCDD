@@ -2,10 +2,10 @@
 
 The released routing.run_operating_points.aurc() orders videos by confidence with NumPy's default sort, which is
 not stable: the order of videos with equal confidence |s - 0.5| follows the sort the CPU dispatches to, so AURC
-moves, below printed precision, from one machine to another. The shipped values come from x86-64 with AVX2 and
+can differ from one machine to another. The shipped values come from x86-64 with AVX2 and
 without AVX-512 under NumPy 2.2.6. The best single expert's scores are saturated (most videos share a confidence
-with another video), so its AURC spans a visible range over tie orders; the combiners' scores have few ties and
-span under 1e-8.
+with another video), so its AURC spans a visible range over tie orders; the combiners' AURC ranges are under
+1e-6.
 
 This script leaves the released code as it ran and computes, from the same (confidence, correct) inputs:
   lo    the lowest AURC over all orders of tied confidences (correct videos first within each tied block),
