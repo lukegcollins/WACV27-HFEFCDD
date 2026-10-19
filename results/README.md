@@ -12,6 +12,7 @@ Evidence behind the paper's tables, figures and inline numbers. Everything here 
   - `family_robustness_dfdm_alias`, `family_robustness_tail`: the alternative family definitions (the tail one keeps the original DFDM-singleton grouping as a row).
   - `equivalence_dfdm_alias_featprobe`: the equivalence tests, with the feature-fusion probe re-fitted from per-frame features.
   - `winner_ceiling_k4_dfdm_alias`, `winner_routing_k4_dfdm_alias`: the winner-predictability and hard-routing numbers of the corner-theorem evidence.
+  - `tier1_theorem_k4`: the pooled rows of the corner-theorem evidence (hard-corner oracle macro AUC 0.9997 and the K=4 Brier gap, 43,452 videos). The other rows of that table come from `winner_ceiling_k4_dfdm_alias`, `winner_routing_k4_dfdm_alias` and `operating_points_dfdm_alias`.
   - `content_router`: the X-CLIP content-router check.
   - `multiseed`, `multiseed_k5`: the cross-seed crossfit and leave-one-dataset-out summaries (calibration win and Brier reduction by number of experts).
   - `generality_dfdm_alias`: the generality sweep and the 64-frame probes; `generality_dfdm_alias_repro_2026-09-23`: the CPU re-fit that reproduced it.

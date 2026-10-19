@@ -1,4 +1,5 @@
 """Checks on the shipped evidence layout: score trees, analysis outputs and repository size."""
+import json
 import re
 import subprocess
 from pathlib import Path
@@ -36,7 +37,7 @@ def referenced_trees():
     """Every score-tree name mentioned in a shipped analysis or probe JSON."""
     names = set()
     for base in (ANALYSIS, PROBE):
-        for path in base.rglob("*.json"):
+        for path in list(base.rglob("*.json")) + list(base.rglob("*.md")):
             names.update(TREE_RE.findall(path.read_text()))
     return names
 
@@ -95,3 +96,8 @@ def test_no_bulk_in_tree():
     assert not [f for f in tracked if f.endswith((".npz", ".safetensors", ".ckpt"))]
     assert not [f for f in tracked if (ROOT / f).stat().st_size > 5 * 1024 * 1024]
     assert not [f for f in tracked if f.endswith(".log")]
+
+
+def test_pooled_theorem_rows_cover_all_videos():
+    data = json.loads((ANALYSIS / "tier1_theorem_k4" / "tier1_theorem.json").read_text())
+    assert data["n_videos"] == 43452

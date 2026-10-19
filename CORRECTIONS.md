@@ -14,3 +14,7 @@ The camera-ready paper discloses both items below. Only corrected numbers are sh
 - **FF++-excluded check.** Every expert is trained on FF++ c23, and FF++ is also one of the evaluation families. The camera-ready adds a check with every FF++ video removed from the pool before any fold is built (eleven families, no retraining). The readout rule was written and committed before the run (`results/evidence/PREREG_2026-10-19_ffpp_excluded.md`); the result is `results/evidence/FFPP_EXCLUDED_VERDICT.md` (readout: survives), with outputs in the `*_dfdm_alias_noffpp` directories of `results/analysis/`.
 - **`--exclude-family` option.** The released analysis scripts gained an `--exclude-family` option for this check (`run_operating_points`, `run_leakage_table`, `run_tail_robustness`). Run without it, they reproduce the earlier outputs byte for byte.
 - **Frame count.** The 64-frame check is reported at three seeds (`results/evidence/PREREG_2026-09-23_64f_seeds.md`, `results/evidence/FRAMES64_3SEED_VERDICT.md`).
+
+## Outputs deliberately not shipped
+
+`oracle_k4` (an earlier join of 34,088 videos) and `equivalence_dfdm_alias` (the earlier probe cell) are not shipped; the camera-ready numbers come from `tier1_theorem_k4`, `winner_ceiling_k4_dfdm_alias` and `operating_points_dfdm_alias` for the first, and `equivalence_dfdm_alias_featprobe` for the second.

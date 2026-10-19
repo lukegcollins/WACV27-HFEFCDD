@@ -1,0 +1,100 @@
+{
+  "n_videos": 43452,
+  "by_k": {
+    "2": {
+      "experts": [
+        "vjepa",
+        "dinov3"
+      ],
+      "corner_oracle_macro_auc": 0.9874398260916688,
+      "soft_equals_hard": {
+        "corner_macro_auc": 0.9874398260916688,
+        "coord_ascent_macro_auc": 0.9881388900771139,
+        "corner_subsample_macro_auc": 0.9881388900771139,
+        "coord_ascent_gap_vs_corner": 0.0,
+        "max_soft_macro_auc": 0.9484190341339239,
+        "gap": 0.03902079195774488,
+        "n_subsample": 4198,
+        "verified": true,
+        "note": "verified via coordinate-ascent supremum search (== corner); random-mix gap is a sanity check only, not proof. Guarantee = AUC coordinate-wise monotonicity proof."
+      },
+      "winner_curve": {
+        "0.5": 0.9256680807470257,
+        "0.55": 0.9334669352877001,
+        "0.6": 0.9409166910867834,
+        "0.65": 0.948099512423346,
+        "0.7": 0.9547656641832106,
+        "0.75": 0.9610234970877863,
+        "0.8": 0.9670702860737749,
+        "0.85": 0.972759437946307,
+        "0.9": 0.97806422888942,
+        "0.95": 0.9828138490976658,
+        "1.0": 0.9874398260916688
+      },
+      "q_anchor_random_route": 0.5,
+      "realized_gate_q": 0.6933167633250483,
+      "ceiling_auc_at_realized_q": 0.9538746347847642,
+      "realized_gate_soft_macro_auc": 0.9548174342368678,
+      "mean_fusion_macro_auc": 0.9540660343991061,
+      "gate_minus_meanfusion_auc_pp": 0.07513998377616592,
+      "gate_minus_meanfusion_ci_pp": [
+        -0.055081275566715354,
+        0.2178236647008141
+      ],
+      "gate_minus_meanfusion_significant": false,
+      "gate_soft_brier": 0.0944551872018525,
+      "gate_soft_logloss": 0.3069533654368523,
+      "mean_fusion_brier": 0.09874975270612339,
+      "mean_fusion_logloss": 0.32263266080723924
+    },
+    "4": {
+      "experts": [
+        "vjepa",
+        "dinov3",
+        "fsfm",
+        "freq"
+      ],
+      "corner_oracle_macro_auc": 0.9997245340331077,
+      "soft_equals_hard": {
+        "corner_macro_auc": 0.9997245340331077,
+        "coord_ascent_macro_auc": 0.9997679211041478,
+        "corner_subsample_macro_auc": 0.9997679211041478,
+        "coord_ascent_gap_vs_corner": 0.0,
+        "max_soft_macro_auc": 0.929036371828268,
+        "gap": 0.07068816220483964,
+        "n_subsample": 4198,
+        "verified": true,
+        "note": "verified via coordinate-ascent supremum search (== corner); random-mix gap is a sanity check only, not proof. Guarantee = AUC coordinate-wise monotonicity proof."
+      },
+      "winner_curve": {
+        "0.25": 0.8617598132822183,
+        "0.5": 0.9290708313962,
+        "0.55": 0.9400830186623846,
+        "0.6": 0.9499126512764688,
+        "0.65": 0.9592539518168819,
+        "0.7": 0.9674705873129152,
+        "0.75": 0.9750283109302035,
+        "0.8": 0.9817201937681758,
+        "0.85": 0.9876361414246875,
+        "0.9": 0.9924663099539798,
+        "0.95": 0.9965091087249387,
+        "1.0": 0.9997245340331077
+      },
+      "q_anchor_random_route": 0.25,
+      "realized_gate_q": 0.5166160360857959,
+      "ceiling_auc_at_realized_q": 0.9327304094161692,
+      "realized_gate_soft_macro_auc": 0.9617405676490249,
+      "mean_fusion_macro_auc": 0.9564865998519791,
+      "gate_minus_meanfusion_auc_pp": 0.525396779704592,
+      "gate_minus_meanfusion_ci_pp": [
+        0.2281797934852187,
+        0.789074097008271
+      ],
+      "gate_minus_meanfusion_significant": true,
+      "gate_soft_brier": 0.08984684640148026,
+      "gate_soft_logloss": 0.291156523344726,
+      "mean_fusion_brier": 0.11120765257973937,
+      "mean_fusion_logloss": 0.37244948536491196
+    }
+  }
+}
