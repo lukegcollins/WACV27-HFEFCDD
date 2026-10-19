@@ -3,7 +3,8 @@
   Fig. 2  (fig2_generality)  and Fig. S3 (figS3_bars) are re-drawn from the analysis outputs by
   routing.run_generality_figures (root: results/analysis/generality_dfdm_alias).
   Fig. 1 (fig1_protocols), Fig. S1 (figS1_pipelines) and Fig. S2 (figS2_leakage) are TikZ schematics
-  with no data behind them; they are cropped from the shipped camera-ready PDFs in pdfs/ (pdftocairo, ghostscript, pdftoppm).
+  with no data behind them; they are cropped from the shipped camera-ready PDFs in pdfs/
+  (pdftocairo, ghostscript, pdftoppm).
 
 Usage:  uv run python src/figures/make_figures.py [--out DIR]
 """
@@ -24,13 +25,32 @@ SRC = REPO / "src"
 GENERALITY_ROOT = REPO / "results" / "analysis" / "generality_dfdm_alias"
 PNG_DPI = 300
 
+# The boxes below were picked by hand from the camera-ready pages (pdfs/paper.pdf, pdfs/supplementary.pdf).
 # (output stem, source pdf, 1-based page, x0, y_top, x1, y_bottom) in points, y measured from the page top.
 CROPS = [
     ("fig1_protocols", "paper.pdf", 5, 50, 55, 300, 158),
     ("figS1_pipelines", "supplementary.pdf", 2, 50, 40, 562, 283),
     ("figS2_leakage", "supplementary.pdf", 2, 50, 366, 562, 482),
 ]
-PAGE_HEIGHT = 792  # US letter, both PDFs
+PAGE_WIDTH, PAGE_HEIGHT = 612, 792  # US letter, both PDFs
+TOOLS = {"pdftocairo": "poppler-utils", "pdftoppm": "poppler-utils", "pdfinfo": "poppler-utils", "gs": "ghostscript"}
+
+
+def check_tools() -> None:
+    missing = [t for t in TOOLS if shutil.which(t) is None]
+    if missing:
+        pkgs = sorted({TOOLS[t] for t in missing})
+        sys.exit(f"make_figures.py needs {', '.join(missing)} on PATH (Debian/Ubuntu: apt install {' '.join(pkgs)})")
+
+
+def check_page_size(pdf: Path, page: int) -> None:
+    info = subprocess.run(
+        ["pdfinfo", "-f", str(page), "-l", str(page), str(pdf)], check=True, capture_output=True, text=True
+    ).stdout
+    m = re.search(rf"Page\s+{page} size:\s+([\d.]+) x ([\d.]+) pts", info)
+    got = (round(float(m.group(1))), round(float(m.group(2)))) if m else None
+    if got != (PAGE_WIDTH, PAGE_HEIGHT):
+        sys.exit(f"{pdf.name} page {page} is {got} pts, the crop boxes assume {(PAGE_WIDTH, PAGE_HEIGHT)}")
 
 
 def _env() -> dict:
@@ -54,6 +74,7 @@ def crop(out: Path, tmp: Path) -> None:
     for stem, src_pdf, page, x0, top, x1, bottom in CROPS:
         # Tools run inside tmp on relative names, so no machine path reaches the output. Ghostscript does the
         # crop (pdfTeX, used by pdfcrop, writes a non-deterministic /ID that cannot be pinned).
+        check_page_size(REPO / "pdfs" / src_pdf, page)
         page_pdf = f"{stem}_page.pdf"
         cropped = tmp / f"{stem}.pdf"
         width, height = x1 - x0, bottom - top
@@ -97,6 +118,7 @@ def regenerate(out: Path, tmp: Path) -> None:
 
 
 def main() -> None:
+    check_tools()
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", type=Path, default=REPO / "figures")
     out = ap.parse_args().out

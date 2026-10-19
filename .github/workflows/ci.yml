@@ -19,6 +19,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends poppler-utils ghostscript
       - uses: astral-sh/setup-uv@v5
         with:
           python-version: "3.12"
