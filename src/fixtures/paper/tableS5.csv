@@ -1,0 +1,21 @@
+row,col,value,sig
+LOFO INV-B−mean,12 families (paper),+0.27,*
+LOFO INV-B−mean,11 families (no FF++),+0.27,*
+LOFO gate−mean,12 families (paper),−0.07,
+LOFO gate−mean,11 families (no FF++),−0.11,
+LODO gate−mean,12 families (paper),+0.16,
+LODO gate−mean,11 families (no FF++),+0.12,
+crossfit gate−mean,12 families (paper),+0.36,*
+crossfit gate−mean,11 families (no FF++),+0.34,*
+ALL-WRONG K2-K4,12 families (paper),+4.7,*
+ALL-WRONG K2-K4,11 families (no FF++),+4.9,*
+worst-family AUC (INV-B−best),12 families (paper),+4.2,*
+worst-family AUC (INV-B−best),11 families (no FF++),+4.1,*
+AURC (INV-B−best; ↓),12 families (paper),−2.0,*
+AURC (INV-B−best; ↓),11 families (no FF++),−2.1,*
+TPR@1%FPR (INV-B−best),12 families (paper),+21.2,*
+TPR@1%FPR (INV-B−best),11 families (no FF++),+22.5,*
+macro AUC,12 families (paper),0.949,
+macro AUC,11 families (no FF++),0.946,
+TPR@1%FPR,12 families (paper),0.648,
+TPR@1%FPR,11 families (no FF++),0.619,

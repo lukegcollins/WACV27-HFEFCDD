@@ -1,0 +1,7 @@
+row,col,value,sig
+gate − mean (routing),crossfit,+0.36,*
+gate − mean (routing),LODO,+0.16,
+gate − mean (routing),LOFO,−0.07,
+INV-B − mean (calibration),crossfit,+0.26,*
+INV-B − mean (calibration),LODO,+0.29,*
+INV-B − mean (calibration),LOFO,+0.27,*

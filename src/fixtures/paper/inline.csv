@@ -1,0 +1,164 @@
+section,claim,value
+abstract,testbed datasets,22
+abstract,feature-fusion LOMO win vs INV-B (pp),+2.6
+abstract,"significant cells, leaky folds",12/12
+abstract,"significant cells, honest folds",0/12
+abstract,"all-wrong rate, K=1",15.2%
+abstract,"all-wrong rate, K=4",2.3%
+main:method,"pooled hard-corner oracle macro AUC, K=4",0.9997
+main:method,winner-predictability q (out-of-family),0.84
+main:method,four-way majority baseline,0.39
+main:method,hard-route predicted winner macro AUC,0.940
+main:method,hard-route vs INV-B paired delta (pp),−0.79
+main:method,hard-route vs INV-B 95% CI (pp),"[−1.1,−0.4]"
+main:method,"pooled mean-fusion Brier, raw",0.111
+main:method,"pooled mean-fusion Brier, one isotonic pass",0.092
+main:method,pooled soft-gate Brier,0.090
+main:method,"gate input count, K=4",14
+main:setup,evaluation datasets,22
+main:setup,held-out units under LOFO,12
+main:setup,DFDM reals shared with Celeb-DF-v2,48 of 178
+main:setup,seeds,"42, 137, 1729"
+main:results,"expert macro-AUC spread, FREQ-DCT to DINOv3 (pp)",25
+main:results,"fused macro-AUC band, low",0.946
+main:results,"fused macro-AUC band, high",0.949
+main:noauc,"gate-mean LOFO, difference of seed means (pp)",−0.07
+main:noauc,"gate-mean LOFO, seeds significant",0/3
+main:noauc,TOST equivalence margin (pp),0.5
+main:noauc,TOST p-value at margin 0.5,0.002
+main:noauc,minimum detectable effect (pp),0.39
+main:noauc,content router soft variants vs INV-B (pp),+0.03 / +0.12
+main:noauc,content router hard variants (pp),−2.2
+main:noauc,"feature fusion vs INV-B, 3-seed LOFO (pp)",+0.28
+main:noauc,feature fusion per-seed MDE (pp),1.9–2.5
+main:noauc,"INV-B minus mean, range over protocols (pp)",+0.26–+0.29
+main:noauc,"gate-mean ladder (crossfit, LODO, LOFO) (pp)",+0.36 → +0.16 → −0.07
+main:noauc,"LODO gate ahead of mean, seeds",3/3
+main:tail,all-wrong curve K=1,15.2%
+main:tail,all-wrong curve K=2,7.1%
+main:tail,all-wrong curve K=3,4.6%
+main:tail,all-wrong curve K=4,2.3%
+main:tail,all-wrong drop K2-K4 (pp),+4.7
+main:tail,worst-family AUC INV-B minus best (pp),+4.2
+main:tail,AURC INV-B minus best (pp),−2.0
+main:tail,TPR@1%FPR INV-B minus best (pp),+21.2
+main:tail,"fifth expert all-wrong, K=4 to K=5",2.3% → 1.8%
+main:tail,fifth expert all-wrong drop K2-K5 (pp),+5.3
+main:tail,fifth expert gate-mean (pp),−0.40
+main:tail,fifth expert gate-mean CI (pp),"[−0.77,−0.03]"
+main:2x2,probe minus INV-B under LOMO (pp),+2.57
+main:2x2,tuned-probe LOFO probe minus INV-B (pp),+0.35
+main:2x2,tuned-probe LOFO seeds significant,0/3
+main:ladder,"probe minus INV-B, crossfit (pp)",+3.71
+main:ladder,"probe minus INV-B, LODO (pp)",+1.19
+main:ladder,"probe minus INV-B, LOFO (pp)",+0.28
+main:generality,expert subsets,4
+main:generality,significant manipulation-fold cells,12/12
+main:generality,significant honest-fold cells,0/12
+main:generality,frame count of the re-score,64
+main:generality,seed-42 honest-fold probe minus INV-B (pp),+0.70
+main:generality,other seeds honest-fold probe minus INV-B (pp),+0.03 / +0.11
+main:generality,seed-42 pre-audit grouping (pp),+0.96
+main:ffpp,INV-B minus mean LOFO without FF++ (pp),+0.27
+supp:theorem,videos pooled,"43,452"
+supp:theorem,pooled hard-corner oracle macro AUC,0.9997
+supp:theorem,winner-predictability q,0.84
+supp:theorem,majority baseline,0.39
+supp:theorem,hard-route predicted winner macro AUC,0.940
+supp:theorem,hard-route vs INV-B paired delta (pp),−0.79
+supp:theorem,hard-route vs INV-B 95% CI (pp),"[−1.1,−0.4]"
+supp:theorem,soft-gate Brier,0.090
+supp:theorem,raw mean-fusion Brier,0.111
+supp:theorem,soft-gate Brier reduction vs raw mean,−19%
+supp:theorem,mean-fusion Brier after one isotonic pass,0.092
+supp:theorem,gap between gate and recalibrated mean,0.003
+supp:proof,realisable combiners macro AUC,0.949
+supp:proof,"Brier gap, raw mean fusion to soft gate",0.021
+supp:proof,Brier gap after one isotonic pass,0.003
+supp:equivalence,paired gate-mean LOFO (pp),−0.09
+supp:equivalence,bootstrap SE (pp),0.14
+supp:equivalence,"difference of seed means, gate-mean (pp)",−0.07
+supp:equivalence,paired minus seed-mean difference (pp),0.02
+supp:equivalence,minimum detectable effect (pp),0.39
+supp:equivalence,power at the MDE,80%
+supp:equivalence,alpha,0.05
+supp:equivalence,TOST margin 0.5 p-value,0.002
+supp:equivalence,TOST margin 1.0 p-value,<0.001
+supp:equivalence,TOST margin 0.24 p-value,0.15
+supp:equivalence,feature fusion minus INV-B per-seed MDE (pp),1.9–2.5
+supp:equivalence,feature fusion minus INV-B 3-seed mean (pp),+0.28
+supp:equivalence,feature fusion minus INV-B seeds significant,0
+supp:2x2,nested-CV tuned probe LOFO (pp),+0.35
+supp:2x2,nested-CV tuned probe seeds significant,0/3
+supp:2x2,"ladder crossfit (pp, seeds significant)",+3.71 [3/3]
+supp:2x2,"ladder LODO (pp, seeds significant)",+1.19 [3/3]
+supp:2x2,"ladder LOFO (pp, seeds significant)",+0.28 [0/3]
+supp:2x2,routing ladder crossfit gate-mean (pp),+0.36
+supp:2x2,routing ladder LODO gate-mean (pp),+0.16
+supp:2x2,routing ladder LOFO gate-mean (pp),−0.07
+supp:2x2,pre-audit grouping units,13
+supp:contentrouter,embedding dimension,1024
+supp:contentrouter,soft logistic vs INV-B (pp),+0.03
+supp:contentrouter,soft logistic p-value,0.88
+supp:contentrouter,soft boosted vs INV-B (pp),+0.12
+supp:contentrouter,soft boosted p-value,0.41
+supp:contentrouter,hard content routing vs INV-B (pp),−2.2
+supp:contentrouter,winner predictability from the embedding q,0.43
+supp:contentrouter,winner predictability from the scores q,0.82
+supp:contentrouter,majority baseline,0.40
+supp:contentrouter,seed-42 ceiling q,0.84
+supp:familyrobust,gate-mean bound across definitions (pp),±0.16
+supp:familyrobust,"units, paper grouping",12
+supp:familyrobust,"units, coarser",11
+supp:familyrobust,"units, finer",14
+supp:tailfamilyrobust,definitions compared,4
+supp:tailfamilyrobust,bootstrap iterations,2000
+supp:ffppexcluded,families remaining,11
+supp:ffppexcluded,INV-B minus mean LOFO (pp),+0.27
+supp:ffppexcluded,INV-B minus mean LOFO CI (pp),"[+0.12,+0.43]"
+supp:ffppexcluded,INV-B minus mean LOFO with FF++ (pp),+0.27
+supp:ffppexcluded,INV-B minus mean LOFO with FF++ CI (pp),"[+0.12,+0.41]"
+supp:ffppexcluded,gate-mean LOFO (pp),−0.11
+supp:ffppexcluded,gate-mean LOFO CI (pp),"[−0.43,+0.18]"
+supp:ffppexcluded,routing ladder crossfit (pp),+0.34
+supp:ffppexcluded,routing ladder LODO (pp),+0.12
+supp:ffppexcluded,routing ladder LOFO (pp),−0.11
+supp:ffppexcluded,all-wrong curve K=1,15.7%
+supp:ffppexcluded,all-wrong curve K=2,7.3%
+supp:ffppexcluded,all-wrong curve K=3,4.9%
+supp:ffppexcluded,all-wrong curve K=4,2.5%
+supp:ffppexcluded,"macro AUC fall, best-single/mean/INV-B/gate (pp)",0.3–0.5
+supp:tailk5,experts,5
+supp:tailk5,seeds,"42, 137, 1729"
+supp:tailk5,all-wrong drop K2-K5 (pp),+5.3
+supp:tailk5,all-wrong drop K2-K5 CI (pp),"[+3.5,+6.7]"
+supp:tailk5,all-wrong drop K2-K4 (pp),+4.7
+supp:tailk5,all-wrong tail K=4,2.3%
+supp:tailk5,all-wrong tail K=5,1.8%
+supp:tailk5,worst-family AUC (pp),+3.8
+supp:tailk5,AURC (pp),−1.8
+supp:tailk5,TPR@1%FPR (pp),+20.1
+supp:tailk5,gate-mean LOFO K=5 (pp),−0.40
+supp:tailk5,gate-mean LOFO K=5 CI (pp),"[−0.77,−0.03]"
+supp:tailk5,"INV-B minus mean, crossfit and LOFO K=5 (pp)",+0.20
+supp:tailk5,crossfit soft-gate Brier K=4,0.0897
+supp:tailk5,crossfit soft-gate Brier K=5,0.0888
+supp:tailk5,crossfit mean-fusion Brier,0.1131
+supp:tailk5,crossfit Brier reduction K=5,21.4%
+supp:tailk5,crossfit Brier reduction seeds,3/3
+supp:tailk5,LOFO isotonic Brier reduction K=4,15.7%
+supp:tailk5,LOFO isotonic Brier reduction K=5,14.5%
+supp:generalityscope,datasets in the testbed,22
+supp:generalityscope,expert subsets,4
+supp:generalityscope,frame counts,2
+supp:efficiency,sampled frames per video,32
+supp:efficiency,K=4 suite GMACs,"5,889"
+supp:efficiency,K=4 suite ms per video,202
+supp:efficiency,suite compute relative to DINOv3,2.7×
+supp:efficiency,suite wall clock relative to DINOv3,2.2×
+supp:efficiency,gate input count,14
+supp:efficiency,gate cost per video (microseconds),1.9
+supp:efficiency,INV-B cost per video (microseconds),0.15
+supp:efficiency,stack cost per video (microseconds),0.01
+supp:efficiency,content router extra GMACs,+22%
+supp:efficiency,content router extra ms,+47

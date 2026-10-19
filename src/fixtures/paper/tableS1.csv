@@ -1,0 +1,9 @@
+row,col,value,sig
+"hard-corner oracle, macro AUC (ceiling)",value,0.9997,
+"soft gate, Brier (↓)",value,0.090,
+"mean fusion, Brier: raw → +1 isotonic",raw,0.111,
+"mean fusion, Brier: raw → +1 isotonic",+1 isotonic,0.092,
+winner-predictability q (out-of-family),value,0.84,
+four-way majority baseline,value,0.39,
+"hard-route predicted winner, macro AUC",value,0.940,
+"vs INV-B, paired Δ",value,−0.79,*

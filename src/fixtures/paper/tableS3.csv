@@ -1,0 +1,16 @@
+row,col,value,sig
+paper (honest LOFO),units,12,
+paper (honest LOFO),gate−mean,−0.09,
+paper (honest LOFO),gate−mean CI,"[−0.37,+0.17]",
+paper (honest LOFO),INV-B−mean,+0.27,*
+paper (honest LOFO),INV-B−mean CI,"[+0.12,+0.41]",
++ DeeperForensics→FFpp (coarser),units,11,
++ DeeperForensics→FFpp (coarser),gate−mean,−0.09,
++ DeeperForensics→FFpp (coarser),gate−mean CI,"[−0.37,+0.19]",
++ DeeperForensics→FFpp (coarser),INV-B−mean,+0.24,*
++ DeeperForensics→FFpp (coarser),INV-B−mean CI,"[+0.10,+0.38]",
+"split DFDC, DS (finer)",units,14,
+"split DFDC, DS (finer)",gate−mean,−0.16,
+"split DFDC, DS (finer)",gate−mean CI,"[−0.44,+0.11]",
+"split DFDC, DS (finer)",INV-B−mean,+0.23,*
+"split DFDC, DS (finer)",INV-B−mean CI,"[+0.05,+0.40]",

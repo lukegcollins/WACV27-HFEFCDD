@@ -1,0 +1,13 @@
+row,col,value,sig
+ALL-WRONG K2-K4 (↓tail),LOFO (honest),+4.7,*
+ALL-WRONG K2-K4 (↓tail),crossfit (leaky),+4.5,*
+ALL-WRONG K2-K4 (↓tail),LODO (leaky),+4.9,*
+worst-family AUC (INV-B−best),LOFO (honest),+4.2,*
+worst-family AUC (INV-B−best),crossfit (leaky),+4.2,*
+worst-family AUC (INV-B−best),LODO (leaky),+6.7,*
+"AURC, selective risk (−, better)",LOFO (honest),−2.0,*
+"AURC, selective risk (−, better)",crossfit (leaky),−1.7,*
+"AURC, selective risk (−, better)",LODO (leaky),−2.0,*
+TPR@1% FPR (INV-B−best),LOFO (honest),+21.2,*
+TPR@1% FPR (INV-B−best),crossfit (leaky),+15.8,*
+TPR@1% FPR (INV-B−best),LODO (leaky),+21.4,*

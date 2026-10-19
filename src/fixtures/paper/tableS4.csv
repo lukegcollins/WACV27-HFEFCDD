@@ -1,0 +1,21 @@
+row,col,value,sig
+paper (DFDM→CDF),units,12,
+paper (DFDM→CDF),ALL-WRONG K2-K4,+4.7,*
+paper (DFDM→CDF),worst-family,+4.2,*
+paper (DFDM→CDF),AURC,+2.0,*
+paper (DFDM→CDF),TPR@1%,+21.2,*
+DFDM singleton (original),units,13,
+DFDM singleton (original),ALL-WRONG K2-K4,+4.8,*
+DFDM singleton (original),worst-family,+4.6,*
+DFDM singleton (original),AURC,+2.0,*
+DFDM singleton (original),TPR@1%,+20.8,*
++ DeFo→FFpp (coarser),units,11,
++ DeFo→FFpp (coarser),ALL-WRONG K2-K4,+4.7,*
++ DeFo→FFpp (coarser),worst-family,+4.2,*
++ DeFo→FFpp (coarser),AURC,+2.0,*
++ DeFo→FFpp (coarser),TPR@1%,+21.2,*
+"split DFDC, DS (finer)",units,14,
+"split DFDC, DS (finer)",ALL-WRONG K2-K4,+4.8,*
+"split DFDC, DS (finer)",worst-family,+5.2,*
+"split DFDC, DS (finer)",AURC,+2.0,*
+"split DFDC, DS (finer)",TPR@1%,+21.6,*
