@@ -34,10 +34,12 @@ The experts and their bases (``EXPERTS``, ``BASES``):
   rebuilt head equals the head checkpoint the scoring loaded.
 
 In a PEFT-wrapped backbone each adapted layer stores its base weight as ``<name>.base_layer.weight|bias``;
-``base_key`` maps it back to ``<name>.weight|bias``. To rebuild a model, build the detector from the sidecar's
-``config``, load the base weights and load the released tensors over them. ``reassemble`` does the same at the level
-of ``state_dict`` entries, and ``verify`` compares its output with the original checkpoint tensor by tensor. Equality
-is bitwise throughout: equal dtype and shape, then equal bytes, so ``-0.0`` and ``+0.0`` differ.
+``base_key`` maps it back to ``<name>.weight|bias``. Each sidecar records the ordered keys of the evaluated
+``state_dict`` (``keys``, ``loss_fn.*`` excluded) and a digest of its tensors (``state_dict_sha256``, see
+``tensors_sha256``). ``reassemble(parts, base, sidecar["keys"], expert)`` rebuilds that ``state_dict`` from the
+release file and the base weights alone, and ``verify`` compares a rebuild with the original checkpoint tensor by
+tensor. Equality is bitwise throughout: equal dtype and shape, then equal bytes, so ``-0.0`` and ``+0.0`` differ. The
+detector classes that load the rebuilt ``state_dict`` live in the Deepfake Workbench, which is not public yet.
 
 Usage (training environment, which provides torch, safetensors and PyYAML; run from the repository root)::
 
@@ -178,7 +180,8 @@ GROUPS = ("backbone", "lora", "head", "other")
 SIDECAR_KEYS = (
     "run", "expert", "variant", "seed", "epoch", "val_video_auc", "source_file", "source_sha256", "train_commit",
     "base_id", "base_revision", "base_file", "base_sha256", "base_url", "base_licence", "key_prefix",
-    "base_key_prefix", "peft_wrapped", "kept_keys", "dropped_groups", "config", "parts_file", "parts_sha256",
+    "base_key_prefix", "peft_wrapped", "kept_keys", "dropped_groups", "config", "parts_file", "parts_sha256", "keys",
+    "state_dict_sha256",
 )
 FSFM_SIDECAR_KEYS = (
     "run", "expert", "variant", "seed", "epoch", "val_video_auc", "source_file", "source_sha256", "train_commit",
@@ -446,6 +449,8 @@ def extract(ckpt: Path, base_file: Path | None, out_dir: Path, run: str, forbid:
             kept = {k: v.detach().clone().contiguous() for k, v in kept.items()}
         groups = {k: _group(k, expert) for k in sd}
         n_loss = sum(g == "loss_fn" for g in groups.values())
+        keys = [k for k in sd if not k.startswith(LOSS_PREFIX)]
+        state_digest = tensors_sha256({k: sd[k] for k in keys})
         n_from_base = sum(1 for k, g in groups.items() if g != "loss_fn" and k not in kept)
         entries = sorted(k for k in blob if k not in ("state_dict", "config", "epoch"))
     finally:
@@ -484,6 +489,8 @@ def extract(ckpt: Path, base_file: Path | None, out_dir: Path, run: str, forbid:
         "config": config,
         "parts_file": parts.name,
         "parts_sha256": parts_sha,
+        "keys": keys,
+        "state_dict_sha256": state_digest,
     }
     assert tuple(sidecar) == SIDECAR_KEYS
     sanitise_config(sidecar, forbid)

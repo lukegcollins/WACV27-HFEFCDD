@@ -15,12 +15,12 @@ The paper asks how to combine frozen foundation-model experts for cross-domain v
 |---|---|---|
 | `src/routing/` | The analysis code behind every shipped output, vendored from the Deepfake Workbench with its tests. `src/routing/SOURCE.md` records the commits and every edit. | 4, 5, supplementary |
 | `src/tables/` | `main_tables.py` prints Tables 1 to 4 and `supp_tables.py` prints Tables S1 to S6 and the numbers quoted in the text, each from the shipped outputs, with tests against fixtures typed from the paper. | 5, supplementary |
-| `src/figures/` | `make_figures.py` regenerates the five figures. | 1, 5, supplementary |
+| `src/figures/` | `make_figures.py` regenerates the two data figures and crops the three schematics. | 1, 5, supplementary |
 | `src/reproduce.py` | Tier A: recomputes the shipped analysis outputs from the shipped per-video scores and compares them with the shipped files. | 5, supplementary |
-| `src/checkpoints/` | Extraction of the released model parts, the bitwise check that they rebuild the evaluated models, and the FSFM head rebuild. | 4 |
+| `src/checkpoints/` | Extraction of the released model parts, the bitwise check that they rebuild the evaluated models, their reassembly from a release file and its base weights, and the FSFM head rebuild. | 4 |
 | `results/` | Per-video scores, analysis outputs, feature-probe outputs, pre-registrations and verdicts, and the efficiency measurements. `results/README.md` describes each folder. | 5, supplementary |
-| `checkpoints/` | One JSON sidecar per expert and seed: source file, base-weight revision, key layout, tensor counts, resolved configuration and sha256. | 4 |
-| `data/` | Download target for the release files. Nothing in it is tracked except its README. | supplementary |
+| `checkpoints/` | One JSON sidecar per expert and seed: source file, base-weight revision, key layout, tensor counts, resolved configuration, sha256, and the ordered keys and digest of the evaluated `state_dict`. | 4 |
+| `data/` | Download target for the release files (and, to reassemble a model, the base weights). Nothing in it is tracked except its README. | supplementary |
 | `figures/` | The five figures as PDF and PNG, with `figures/COMPARISON.md` recording how each matches the camera-ready. | 1, 5, supplementary |
 | `pdfs/` | The camera-ready paper and supplementary. | all |
 | `MANIFEST.md` | Every table, figure and inline number mapped to its command, artefact and reproduction status. | all |
@@ -38,7 +38,7 @@ uv run python src/tables/main_tables.py table3
 
 The last command prints Table 3, the leakage ladder, from `results/analysis/leakage_table_dfdm_alias/leakage_table.json` and needs no other input. Every command in `MANIFEST.md` is run from the repository root.
 
-Requirements: Python 3.12 and [uv](https://docs.astral.sh/uv/). The figure script also needs the `poppler-utils` and `ghostscript` packages (`pdftocairo`, `pdftoppm`, `pdfinfo` and `gs` on the path); the tests that need them skip with a reason when they are missing.
+Requirements: Python 3.12 and [uv](https://docs.astral.sh/uv/). The three cropped schematics also need the `poppler-utils` and `ghostscript` packages (`pdftocairo`, `pdftoppm`, `pdfinfo` and `gs` on the path). Without them, `uv run python src/figures/make_figures.py --only generated` still redraws the two data figures, the tests of those two figures run, and the crop tests skip with a reason. The tests write figures into a temporary directory, never into `figures/`.
 
 ## Headline results
 
@@ -60,28 +60,28 @@ The statements are scoped as the paper scopes them. The corner theorem locates t
 
 Listed per paper element in `MANIFEST.md`, in three groups.
 
-- **From shipped outputs.** Tables 1 to 4, S1 to S5 and the inline numbers print from the analysis outputs in `results/`. Figures 2 and S3 are redrawn from `results/analysis/generality_dfdm_alias`. Figures 1, S1 and S2 are TikZ drawings; `src/figures/make_figures.py` crops them from the camera-ready PDFs, and `figures/COMPARISON.md` records the check against the paper.
+- **From shipped outputs.** Tables 1 to 4, S1 to S5 and the inline numbers print from the analysis outputs in `results/`; the three numbers of the supplementary's empirical check of step (v) of the proof are instead recomputed from the shipped scores by `uv run python src/tables/interval_check.py` (under a minute of CPU). Figures 2 and S3 are redrawn from `results/analysis/generality_dfdm_alias`. Figures 1, S1 and S2 are TikZ drawings; `src/figures/make_figures.py` crops them from the camera-ready PDFs, and `figures/COMPARISON.md` records the check against the paper.
 - **Tier A, from shipped scores.** `src/reproduce.py` runs the released analysis entry points on `results/scores` and compares every file of the shipped outputs with the recomputed one: JSON leaf by leaf at absolute tolerance 1e-9, Markdown and LaTeX byte for byte. In the recorded run, 50 files across 25 entries were equal, 46 of them byte for byte. The full run takes about 70 minutes of CPU; `--only <entry>` runs one entry. `results/REPRODUCE_REPORT.md` is the record and lists what is not recomputed and why.
-- **Not regenerated.** Elements that rest on per-frame features (the feature-probe cells, the content router and the probe block of the equivalence output) need features that are not shipped; their outputs ship, and the report states what a recompute would take. Table S6 is typed from `results/efficiency/results.json`, which is a GPU timing.
+- **Not regenerated.** Elements that rest on per-frame features (the feature-probe cells, the content router and the probe block of the equivalence output) need features that are not shipped; their outputs ship, and the report states what a recompute would take. The supplementary describes these features as "too large to ship in the evaluation-only snapshot, whose extraction recipe regenerates them". That extraction is not in this repository. It runs in the Deepfake Workbench, the evaluation framework the paper uses, and a dfwb-research adapter for it is planned. Table S6 is typed from `results/efficiency/results.json`, which is a GPU timing.
 
 The camera-ready's own wording applies to the tables: the snapshot regenerates every number, table and figure from precomputed per-expert scores, and no GPU or model weights are required, since all analysis is post-processing on per-video predictions.
 
 Training is not repeated here. The experts were trained in the Deepfake Workbench; `checkpoints/*.json` record the training commit and the resolved configuration of each.
 
-A note on one shipped file. `results/analysis/equivalence_dfdm_alias_featprobe/equivalence.json` carries, under `probe_minus_invb.summary.note`, a sentence ending "Significant at seed 42 only". That sentence is fixed text in `run_equivalence.py` and describes the pre-audit grouping, where the seed-42 delta was +0.96 pp. Under the camera-ready twelve-family grouping the computed `n_sig_seeds` beside it is 0 and the seed-42 delta is +0.70 pp with an interval that spans zero, which is what the paper reports. Read `n_sig_seeds`, not the note. The file is shipped as recorded.
+A note on one shipped file. `results/analysis/equivalence_dfdm_alias_featprobe/equivalence.json` carries, under `probe_minus_invb.summary.note`, a sentence ending "Significant at seed 42 only". That sentence is fixed text in `run_equivalence.py` and describes the pre-audit grouping, where the seed-42 delta was +0.96 pp. The paper quotes that +0.96 pp in its generality analysis; here it is a recorded constant (the `anchors` block of the same file) from the pre-audit thirteen-unit run, which is not released. Under the camera-ready twelve-family grouping the computed `n_sig_seeds` beside it is 0 and the seed-42 delta is +0.70 pp with an interval that spans zero, which is what the paper reports. Read `n_sig_seeds`, not the note. The file is shipped as recorded.
 
 ## Models
 
 The experts are released as the parts that training changed, not as whole checkpoints: 12 files (DINOv3, V-JEPA 2.1, FREQ-DCT and X-CLIP, each at seeds 42, 137 and 1729). URL pending (Google Drive). `CHECKPOINTS.md` lists each file with its epoch, validation AUC, size and sha256, what was removed, and how to reassemble each model from its files and the base weights.
 
-FSFM is not a release file. Its head is the authors' own head with the two output rows swapped to this repository's label order, so it is rebuilt from the upstream checkpoint with `rebuild_fsfm_head`; nothing derived from FSFM is redistributed. `CHECKPOINTS.md` gives the upstream pointer.
+FSFM is not a release file. Its head is the authors' own head with the two output rows swapped to this repository's label order, so it is rebuilt from the upstream checkpoint with `rebuild_fsfm_head`; no FSFM weights or tensors derived from them are redistributed. The FSFM per-video scores do ship, in `results/scores`. `CHECKPOINTS.md` gives the upstream pointer.
 
 The base weights are not redistributed here, and each carries its own licence:
 
 - DINOv3: the DINOv3 License (`LICENSE-DINOv3.md`). The released DINOv3 parts are derivatives and follow it.
 - V-JEPA 2.1: MIT (`LICENSE-VJEPA2.1.md`).
 - X-CLIP: MIT (`LICENSE-XCLIP.md`, the licence of the `microsoft/VideoX` repository, copied verbatim).
-- FSFM: Creative Commons Attribution-NonCommercial 4.0 (`LICENSE-FSFM.md`), the licence of the upstream checkpoint; nothing of it ships.
+- FSFM: Creative Commons Attribution-NonCommercial 4.0 (`LICENSE-FSFM.md`), the licence of the upstream checkpoint; no FSFM weights ship.
 - FREQ-DCT has no third-party base. Its weights are released under this repository's MIT licence.
 
 Tables and figures need no GPU and no weights.
@@ -107,11 +107,12 @@ The per-video scores ship, in `results/scores`: one tree per expert, frame setti
 
 - Numbers are recomputed from the shipped scores wherever the scores exist, and a regenerated value that disagrees with the paper is reported, not edited away.
 - Only the camera-ready outputs ship (DFDM grouped with Celeb-DF, twelve units). The pre-correction outputs do not; `CORRECTIONS.md` says why.
-- The analysis code is shown as it ran. Edits are path changes and the removal of process comments, and each is logged in `src/routing/SOURCE.md`.
+- The analysis code is shown as it ran; no edit changes a computation. The edits are path changes (default paths and usage lines), the rewrite of the `tools.routing` imports to `routing`, the `--out` handling of two scripts (`run_operating_points_k5` and `make_frames64_3seed_verdict`), and comment and docstring edits; each is logged in `src/routing/SOURCE.md`.
 - Seeds and dependency pins are fixed, and the lock file ships.
 
 ## Licence
 
 - Code and text: MIT (`LICENSE`).
-- The paper PDFs in `pdfs/`: the camera-ready as accepted, distributed unchanged.
+- The per-video scores and analysis outputs in `results/` are released with the code under the MIT licence. They contain no images or video; the datasets they were computed on remain under their providers' licences.
+- The paper PDFs in `pdfs/` are not covered by the MIT licence. Copyright of the paper follows the WACV 2027 publication agreement; the PDFs are the authors' camera-ready versions, included for reference.
 - The released model files: DINOv3 parts under the DINOv3 License; V-JEPA 2.1 and X-CLIP parts under the MIT licences of their bases; FREQ-DCT under this repository's MIT licence. See `CHECKPOINTS.md`.

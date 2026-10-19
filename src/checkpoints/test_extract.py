@@ -44,7 +44,8 @@ FREQ_BB = "model._orig_mod.backbone."
 SIDECAR_KEYS = {
     "run", "expert", "variant", "seed", "epoch", "val_video_auc", "source_file", "source_sha256", "train_commit",
     "base_id", "base_revision", "base_file", "base_sha256", "base_url", "base_licence", "key_prefix",
-    "base_key_prefix", "peft_wrapped", "kept_keys", "dropped_groups", "config", "parts_file", "parts_sha256",
+    "base_key_prefix", "peft_wrapped", "kept_keys", "dropped_groups", "config", "parts_file", "parts_sha256", "keys",
+    "state_dict_sha256",
 }
 FSFM_SIDECAR_KEYS = {
     "run", "expert", "variant", "seed", "epoch", "val_video_auc", "source_file", "source_sha256", "train_commit",
@@ -485,6 +486,29 @@ def test_sidecar_schema(tmp_path, monkeypatch):
     assert verify(ckpt, base_file, parts, "dinov3") == {
         "n_compared": len(sd) - 1, "n_mismatch": 0, "n_backbone_equal_base": 5, "n_skipped_loss": 1
     }
+    # the key list is the evaluated state_dict's order without loss_fn.*, and the digest is that of its tensors
+    assert side["keys"] == _without_loss(sd)
+    assert side["state_dict_sha256"] == tensors_sha256({k: sd[k] for k in side["keys"]})
+
+
+def test_sidecar_keys_reassemble_the_model_from_the_release_file_and_the_base_alone(tmp_path, monkeypatch):
+    for kind, run, name in (("dinov3", "wacv_dinov3_32fa_s42", "epoch=03-video_auc=0.8409.ckpt"),
+                            ("vjepa", "wacv_vjepa_32fc_s42", "epoch=07-video_auc=0.9205.ckpt"),
+                            ("xclip", "wacv_xclip_32xc_s42", "epoch=02-video_auc=0.7708.ckpt")):
+        sd = _sd_for(kind)
+        ckpt = _synthetic_run(tmp_path / kind, run, name, int(name[6:8]), sd)
+        base_file = _write_base(tmp_path / kind, kind, monkeypatch)
+        side = extract(ckpt, base_file, tmp_path / kind / "release", run)
+        parts = load_file(str(tmp_path / kind / "release" / side["parts_file"]))
+        with etp.open_base(BASE_OF[kind], base_file) as base:
+            rebuilt = reassemble(parts, base, side["keys"], kind)
+            assert list(rebuilt) == side["keys"]
+            assert tensors_sha256(rebuilt) == side["state_dict_sha256"], kind
+    sd = _sd_for("freq")
+    ckpt = _synthetic_run(tmp_path / "freq", "wacv_freq_32fa_s42", "epoch=04-video_auc=0.6363.ckpt", 4, sd)
+    side = extract(ckpt, None, tmp_path / "freq" / "release", "wacv_freq_32fa_s42")
+    rebuilt = reassemble(load_file(str(tmp_path / "freq" / "release" / side["parts_file"])), {}, side["keys"], "freq")
+    assert tensors_sha256(rebuilt) == side["state_dict_sha256"]
 
 
 def test_vjepa_sidecar_reads_the_ema_encoder_and_keeps_the_buffers(tmp_path, monkeypatch):

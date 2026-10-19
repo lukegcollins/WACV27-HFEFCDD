@@ -1,6 +1,6 @@
 # CHECKPOINTS
 
-The experts of the paper (DINOv3, V-JEPA 2.1, FREQ-DCT, X-CLIP), each at seeds 42, 137 and 1729, released as the parts that training changed. That is 12 files. Each is a `.safetensors` archive with a JSON sidecar of the same stem in `checkpoints/` that records how it was made. The FSFM expert is not a release file (see "FSFM" below), and it keeps a sidecar too, so `checkpoints/` holds 13.
+The paper's four experts are DINOv3, V-JEPA 2.1, FREQ-DCT and FSFM; X-CLIP is the fifth expert of the supplementary's five-expert tail extension (supplementary Sec. C). DINOv3, V-JEPA 2.1, FREQ-DCT and X-CLIP are released, each at seeds 42, 137 and 1729, as the parts that training changed. That is 12 files. Each is a `.safetensors` archive with a JSON sidecar of the same stem in `checkpoints/` that records how it was made. The FSFM expert is not a release file (see "FSFM" below), and it keeps a sidecar too, so `checkpoints/` holds 13.
 
 ## The files
 
@@ -25,7 +25,7 @@ The files are not kept in git. Download each into `data/release/` and check it w
 
 ## FSFM
 
-FSFM is not a release file. The frozen FS-VFM ViT-L/16 is the authors' own release and runs unchanged from its own checkpoint. The scoring put a two-tensor head over it, and that head is the upstream checkpoint's `head.weight` and `head.bias` with the two output rows swapped to this repository's label order (the upstream detector orders its logits [fake, real]; the framework reads probability 1 as the fake score). Nothing derived from FSFM is therefore redistributed: the head is rebuilt from the upstream file.
+FSFM is not a release file. The frozen FS-VFM ViT-L/16 is the authors' own release and runs unchanged from its own checkpoint. The scoring put a two-tensor head over it, and that head is the upstream checkpoint's `head.weight` and `head.bias` with the two output rows swapped to this repository's label order (the upstream detector orders its logits [fake, real]; the framework reads probability 1 as the fake score). No FSFM weights or tensors derived from them are therefore redistributed: the head is rebuilt from the upstream file. The FSFM per-video scores do ship, in `results/scores`.
 
 | Field | Value |
 |---|---|
@@ -38,14 +38,14 @@ FSFM is not a release file. The frozen FS-VFM ViT-L/16 is the authors' own relea
 
 The revision was recorded after the download, not before it. The sha256 is what proves the file is the one the scores were made with, so check the sha256 and treat the revision as a pointer to where the file lives.
 
-Rebuild the head from the repository root (needs torch and safetensors, which the repository environment does not install):
+Rebuild the head from the repository root (needs torch and safetensors, which the repository environment does not install), with the upstream file placed at `data/checkpoint-min_val_loss.pth` (`data/` is ignored by git):
 
 ```python
 import sys; sys.path.insert(0, "src/checkpoints")
 from pathlib import Path
 from extract_trained_parts import rebuild_fsfm_head
 
-head = rebuild_fsfm_head(Path("checkpoint-min_val_loss.pth"))   # the upstream file, sha256 checked
+head = rebuild_fsfm_head(Path("data/checkpoint-min_val_loss.pth"))   # the upstream file, sha256 checked
 # {"model.head.head.1.weight": ..., "model.head.head.1.bias": ...}
 ```
 
@@ -89,34 +89,55 @@ Removed:
 | FREQ-DCT | 0 | 4 | 0 | 23 | none (no base) |
 | X-CLIP | 192 | 2 | 0 | 0 | 927 |
 
-The extraction script is `src/checkpoints/extract_trained_parts.py`. Its `verify` function rebuilds every non-`loss_fn` tensor of the original checkpoint from the released parts and the base weights, and compares the result with the original tensor by tensor on dtype, shape and raw bytes, so `-0.0` and `+0.0` differ. A released tensor that the original checkpoint lacks counts as a mismatch. All 12 files gave 0 mismatches, and each sidecar records the counts under `verify`. That is the proof that the rebuild is bit for bit: the model rebuilt from the parts and the base has exactly the tensors of the checkpoint that produced the scores, except for the `loss_fn.*` buffers, which inference does not use.
+The extraction script is `src/checkpoints/extract_trained_parts.py`. Its `verify` function rebuilds every non-`loss_fn` tensor of the original checkpoint from the released parts and the base weights, and compares the result with the original tensor by tensor on dtype, shape and raw bytes, so `-0.0` and `+0.0` differ. A released tensor that the original checkpoint lacks counts as a mismatch. All 12 files gave 0 mismatches, and each sidecar records the counts under `verify`. That is the proof that the rebuild is bit for bit: the model rebuilt from the parts and the base has exactly the tensors of the checkpoint that produced the scores, except for the `loss_fn.*` buffers, which inference does not use. Each sidecar also records the ordered key list of that `state_dict` (`keys`) and a digest of its tensors (`state_dict_sha256`), so the check can be repeated from the release file and the base alone, without the original checkpoint.
 
 ## How to reassemble a model
 
-Common to every base: build the detector from the sidecar's `config` field (the resolved training configuration, with paths removed), load the base weights into its backbone, and load the released tensors over them with `strict=False`. The released file holds only part of the `state_dict`, so a strict load would report the base tensors as missing; the training-only `loss_fn.*` buffers are absent too and are not needed for inference. The keys in a file are the original `state_dict` names. In a PEFT-wrapped backbone each adapted layer stores its base weight as `<name>.base_layer.weight` and `.bias`, which maps back to `<name>.weight` and `.bias`. The sidecar fields `key_prefix`, `base_key_prefix` and `peft_wrapped` give the layout, and `kept_keys` and `dropped_groups` count what each file holds and what was left out. `base_key` and `reassemble` in `src/checkpoints/extract_trained_parts.py` are the reference for the key mapping, at the level of `state_dict` entries.
+The release file and the base weights are enough to rebuild the evaluated `state_dict`. Each sidecar records its keys in order (`keys`, the `loss_fn.*` entries excluded) and the digest of its tensors (`state_dict_sha256`, computed by `tensors_sha256` from the evaluated checkpoint). Put the release file in `data/release/` and the base file in `data/base/<expert>/` (for example `data/base/dinov3/model.safetensors`), then, from the repository root and with torch and safetensors installed (the repository environment does not install them):
 
-Check each base with its recorded sha256 before use: `check_base` in the same file refuses any other file.
+```python
+import json, sys; sys.path.insert(0, "src/checkpoints")
+from pathlib import Path
+from safetensors.torch import load_file
+from extract_trained_parts import EXPERTS, check_base, open_base, reassemble, tensors_sha256
+
+name = "vjepa_32fc_s42"                                     # any of the 12 released models
+sidecar = json.loads(Path(f"checkpoints/{name}.json").read_text())
+expert = sidecar["expert"]
+parts = load_file(f"data/release/{sidecar['parts_file']}")
+base_name = EXPERTS[expert].base                            # None for FREQ-DCT, which has no base
+base_file = Path("data/base", expert, sidecar["base_file"]) if base_name else None
+if base_name:
+    check_base(base_name, base_file)                        # refuses any file but the recorded base
+with open_base(base_name, base_file) as base:
+    state_dict = reassemble(parts, base, sidecar["keys"], expert)
+    assert tensors_sha256(state_dict) == sidecar["state_dict_sha256"]   # bit for bit the evaluated weights
+```
+
+`state_dict` then holds the evaluated weights, under the key names of the original `state_dict`. `reassemble` takes each key from the release file where it is there and from the base otherwise: in a PEFT-wrapped backbone each adapted layer stores its base weight as `<name>.base_layer.weight` and `.bias`, which `base_key` maps back to the base's `<name>.weight` and `.bias`. The sidecar fields `key_prefix`, `base_key_prefix` and `peft_wrapped` give the layout, and `kept_keys` and `dropped_groups` count what each file holds and what was left out. For all 12 models the reassembled digest equals the recorded one; `src/checkpoints/test_reassemble_release.py` repeats the check for one model when its release file and base are present.
+
+**Running a model.** The detector classes that load this `state_dict` live in the Deepfake Workbench, which is not public yet; a `deepfake-workbench` adapter (dfwb-research) is planned. This repository does not build a detector. For reference, each sidecar's `config` field holds the resolved training configuration (paths removed), the training code is at the Workbench commit the sidecar records under `train_commit`, and loading the reassembled `state_dict` into the Workbench's module needs `strict=False`, since the training-only `loss_fn.*` buffers are absent and inference does not use them.
+
+The bases, each checked with its recorded sha256 (`check_base` in the same file refuses any other file):
 
 **DINOv3.**
-1. Fetch `facebook/dinov3-vitl16-pretrain-lvd1689m`, revision `ea8dc2863c51be0a264bab82070e3e8836b02d51`, file `model.safetensors` (gated; accept the DINOv3 License first). Its sha256 is `dcb2e45127cccbf1601e5f42fef165eea275c8e5213197e8dcf3f48822718179`.
+1. Fetch `facebook/dinov3-vitl16-pretrain-lvd1689m`, revision `ea8dc2863c51be0a264bab82070e3e8836b02d51`, file `model.safetensors` (gated; accept the DINOv3 License first), into `data/base/dinov3/`. Its sha256 is `dcb2e45127cccbf1601e5f42fef165eea275c8e5213197e8dcf3f48822718179`.
 2. Backbone keys are `model._orig_mod.backbone.model.base_model.model.<hugging-face key>`; `_orig_mod` comes from `torch.compile` and `base_model.model.` from PEFT. The head is `model._orig_mod.head.*`, a two-layer head (4 tensors).
-3. Wrap the base model with PEFT first (rank 64, alpha 128, dropout 0.05, on `q_proj`, `k_proj`, `v_proj`, `o_proj`, `up_proj` and `down_proj`), then load the adapter tensors and the head.
+3. The adapters are PEFT LoRA at rank 64, alpha 128 and dropout 0.05, on `q_proj`, `k_proj`, `v_proj`, `o_proj`, `up_proj` and `down_proj`.
 
 **V-JEPA 2.1.**
-1. Download `vjepa2_1_vitl_dist_vitG_384.pt` from https://dl.fbaipublicfiles.com/vjepa2/vjepa2_1_vitl_dist_vitG_384.pt. There is no revision; the recorded ETag is `75aac8d267d11f285683714d390dc0ed-615` and the sha256 is `7ea9b7cb4a75d10644a8a8d42cff9e177b10dca8f02173f0eaf2b0bed82838c6`.
-2. The base tensors are the `ema_encoder` entry of that file, with keys under `module.backbone.`. Backbone keys in a released file are `model.backbone.model.base_model.model.<key>` (no `torch.compile`); the head is `model.head.*` (a linear head, 2 tensors). The two kept buffers `model.backbone._norm_mean` and `model.backbone._norm_std` are set from the configuration.
-3. Wrap with PEFT (rank 4, alpha 8, on `qkv`, `proj`, `fc1` and `fc2`), then load the adapter tensors, the buffers and the head.
+1. Download `vjepa2_1_vitl_dist_vitG_384.pt` from https://dl.fbaipublicfiles.com/vjepa2/vjepa2_1_vitl_dist_vitG_384.pt into `data/base/vjepa/`. There is no revision; the recorded ETag is `75aac8d267d11f285683714d390dc0ed-615` and the sha256 is `7ea9b7cb4a75d10644a8a8d42cff9e177b10dca8f02173f0eaf2b0bed82838c6`.
+2. The base tensors are the `ema_encoder` entry of that file, with keys under `module.backbone.`. Backbone keys in a released file are `model.backbone.model.base_model.model.<key>` (no `torch.compile`); the head is `model.head.*` (a linear head, 2 tensors). The two kept buffers `model.backbone._norm_mean` and `model.backbone._norm_std` hold the input normalisation of the configuration.
+3. The adapters are PEFT LoRA at rank 4 and alpha 8, on `qkv`, `proj`, `fc1` and `fc2`.
 
 **X-CLIP.**
-1. Fetch `microsoft/xclip-large-patch14`, revision `a9dd1429a16cf305df2aaea232d5e8dceba1c675`, file `model.safetensors`. Its sha256 is `5dfd16f191d773419419419b3ed4f4b72c20923347b0265373bd733fd69f7332`.
+1. Fetch `microsoft/xclip-large-patch14`, revision `a9dd1429a16cf305df2aaea232d5e8dceba1c675`, file `model.safetensors`, into `data/base/xclip/`. Its sha256 is `5dfd16f191d773419419419b3ed4f4b72c20923347b0265373bd733fd69f7332`.
 2. Backbone keys are `model.backbone.model.base_model.model.<hugging-face key>`; the head is `model.head.*` (a linear head, 2 tensors).
-3. Wrap with PEFT (rank 16, alpha 32, dropout 0.05, on `q_proj`, `k_proj`, `v_proj` and `out_proj`; the MIT module and prompt generator are not adapted), then load the adapter tensors and the head.
+3. The adapters are PEFT LoRA at rank 16, alpha 32 and dropout 0.05, on `q_proj`, `k_proj`, `v_proj` and `out_proj`; the MIT module and prompt generator are not adapted.
 
-**FREQ-DCT.** No base. The file holds the whole network: build the detector from the sidecar's `config` and load the file with `strict=False`. Keys are `model._orig_mod.backbone.*` and `model._orig_mod.head.*` (23 and 4 tensors).
+**FREQ-DCT.** No base. The file holds the whole network: keys are `model._orig_mod.backbone.*` and `model._orig_mod.head.*` (23 and 4 tensors), and `reassemble` with an empty base returns them in the recorded order.
 
-**FSFM.** Load the upstream checkpoint as it is, and replace its head with the tensors from `rebuild_fsfm_head` (see above).
-
-The training code is in the Deepfake Workbench, at the commits the sidecars record under `train_commit`; running a model on your own video is done by the `deepfake-workbench` adapter (dfwb-research), which is not yet released.
+**FSFM.** The upstream checkpoint runs as it is, with its head replaced by the tensors from `rebuild_fsfm_head` (see above).
 
 ## Licence
 

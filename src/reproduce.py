@@ -142,7 +142,7 @@ ENTRIES = [
           needs=("operating_points_dfdm_alias_noffpp",)),
     Entry("leakage_table_k5_dfdm_alias", "routing.run_leakage_table",
           ("--in", "{out}/operating_points_k5_dfdm_alias/operating_points.json"),
-          "K5_LOFO_AND_ALIAS_VERDICT.md (artifacts made from the K=5 operating points); reads the recomputed K=5 run",
+          "K5_LOFO_AND_ALIAS_VERDICT.md (artefacts made from the K=5 operating points); reads the recomputed K=5 run",
           needs=("operating_points_k5_dfdm_alias",)),
     Entry("tail_dfdm_alias", "routing.run_tail_robustness", (*TAIL_ARGS, "--n-boot", "2000"), TAIL_SOURCE),
     Entry("tail_dfdm_alias_noffpp", "routing.run_tail_robustness",
