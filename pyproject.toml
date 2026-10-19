@@ -29,6 +29,7 @@ testpaths = ["src"]
 norecursedirs = ["data", ".venv", "results", "figures", "pdfs", "method"]
 python_files = ["test_*.py"]
 addopts = "-ra"
+markers = ["slow: the full Tier A recompute (src/test_reproduce.py); skipped unless TIER_A=1"]
 
 [tool.ruff]
 line-length = 120
