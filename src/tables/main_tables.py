@@ -3,7 +3,8 @@
 
 Format only: every cell is read from a shipped JSON file, rounded to the paper's precision and printed.
 The only arithmetic is the unit change from an AUC-scale difference to percentage points (x100), and in
-Table 4 the sign of the AURC difference, which the paper prints as a reduction (selective risk, lower is better).
+Table 4 the sign of the AURC difference: the shipped delta is best-single minus INV-B, the paper prints
+INV-B minus best-single (negative is better, as selective risk is lower-is-better), so the sign flips.
 
 Usage: python src/tables/main_tables.py {table1|table2|table3|table4|all}
 
@@ -63,7 +64,7 @@ def table1():
     out = ["Table 1: single experts and fusion rules, honest LOFO, macro / micro AUC, pAUC, TPR and Brier",
            line("", ["macro AUC", "micro AUC", "pAUC@5%", "TPR@1%FPR", "Brier↓"], 26)]
     for label, key in EXPERTS:
-        cells = [f"{perfamily[key]['macro']['mean']:.3f}", f"{perfamily[key]['micro']['mean']:.3f}", "—", "—", "—"]
+        cells = [f"{perfamily[key]['macro']['mean']:.3f}", f"{perfamily[key]['micro']['mean']:.3f}", "--", "--", "--"]
         out.append(line(label, cells, 26))
     for label, key in FUSION:
         cells = [ops["rank"]["auc"][key]["mean"], ops["robustness"]["micro"]["auc"][key]["mean"],
@@ -71,7 +72,7 @@ def table1():
                  ops["calib"]["recal_brier"][key]["mean"]]
         out.append(line(label, [f"{c:.3f}" for c in cells], 26))
     cells = [probe["macro_auc"]["probe"]["mean"], probe["micro_auc"]["probe"]["mean"]]
-    out.append(line("feature-fusion", [f"{c:.3f}" for c in cells] + ["—", "—", "—"], 26))
+    out.append(line("feature-fusion", [f"{c:.3f}" for c in cells] + ["--", "--", "--"], 26))
     return "\n".join(out)
 
 
@@ -102,7 +103,7 @@ def table3():
 def table4():
     tail = _load(TAIL)["by_protocol"]
     columns = [("LOFO (honest)", "lofo"), ("crossfit (leaky)", "crossfit"), ("LODO (leaky)", "lodo")]
-    # (paper label, entry, sign): the AURC difference is printed as a reduction, so its sign flips
+    # (paper label, entry, sign): the shipped AURC delta is best minus INV-B, the paper prints INV-B minus best
     rows = [("ALL-WRONG K2-K4 (↓tail)", lambda t: t["diversity_law"]["K2_minus_K4"], 1),
             ("worst-family AUC (INV-B−best)", lambda t: t["fusion_robustness"]["worst_family_auc"], 1),
             ("AURC, selective risk (−, better)", lambda t: t["fusion_robustness"]["aurc_lower"], -1),

@@ -66,7 +66,8 @@ def check_stars(table_id, text):
 
 
 def test_table1():
-    check_table("table1")
+    _, text = check_table("table1")
+    assert "\u2014" not in text
 
 
 def test_table1_probe_row_from_probe_outputs():
