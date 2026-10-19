@@ -1,30 +1,16 @@
 """Tables 1-4 regenerate from the shipped analysis outputs and agree with every printed cell of the camera-ready."""
 
-import csv
 import json
 
 import pytest
 
 from conftest import REPO, run_script
-from paperfix import FIXTURES, agrees, load, rows
+from paperfix import agrees, load, rows
+from table_fixtures import fixture_columns, fixture_sig
 
 SCRIPT = "src/tables/main_tables.py"
 # fixture cell counts: the printed table's cells, counted once
 COUNTS = {"table1": 35, "table2": 65, "table3": 6, "table4": 12}
-
-
-def fixture_columns(table_id):
-    """Each row's columns in the order the fixture (the paper) lists them."""
-    order: dict[str, list[str]] = {}
-    for (row, col) in load(table_id):
-        order.setdefault(row, []).append(col)
-    return order
-
-
-def fixture_sig(table_id):
-    """{(row, col): True when the paper marks the cell significant}."""
-    with open(FIXTURES / f"{table_id}.csv", newline="", encoding="utf-8") as handle:
-        return {(r["row"], r["col"]): r["sig"] == "*" for r in csv.DictReader(handle)}
 
 
 def printed_values(text, row):

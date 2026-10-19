@@ -17,14 +17,14 @@ main:method,pooled soft-gate Brier,output,analysis/tier1_theorem_k4/tier1_theore
 main:method,"gate input count, K=4",output,efficiency/results.json,P('combiners_cpu/gate_input_dim')
 main:setup,evaluation datasets,descriptive,,"the size of the evaluation testbed (22 datasets) is a configuration fact, not a computed result"
 main:setup,held-out units under LOFO,output,analysis/family_robustness_dfdm_alias/family_robustness.json,P('groupings/paper/n_units')
-main:setup,DFDM reals shared with Celeb-DF-v2,output,evidence/DFDM_ALIAS_RERUN_2026-07-11.md,re:(\d+)/(\d+) shared with CDFv2
+main:setup,DFDM reals shared with Celeb-DF-v2,output,scores/dinov3--32FA_s42/per_dataset/DFDM-C23/videos.csv+scores/dinov3--32FA_s42/per_dataset/CDFv2/videos.csv,"shared_reals(0,1);reals(1)"
 main:setup,seeds,output,analysis/operating_points_dfdm_alias/operating_points.json,P('seeds/0');P('seeds/1');P('seeds/2')
 main:results,"expert macro-AUC spread, FREQ-DCT to DINOv3 (pp)",output,analysis/perfamily_dfdm_alias/perfamily.json,100*(P('rows/dinov3/macro/mean')-P('rows/freq/macro/mean'))
 main:results,"fused macro-AUC band, low",output,analysis/operating_points_dfdm_alias/operating_points.json,P('by_protocol/lofo/rank/auc/gate/mean')
 main:results,"fused macro-AUC band, high",output,analysis/operating_points_dfdm_alias/operating_points.json,P('by_protocol/lofo/rank/auc/invb/mean')
 main:noauc,"gate-mean LOFO, difference of seed means (pp)",output,analysis/leakage_table_dfdm_alias/leakage_table.json,100*P('rows/lofo/gate_minus_mean/auc/delta')
-main:noauc,"gate-mean LOFO, seeds significant",output,analysis/leakage_table_dfdm_alias/leakage_table.json,P('rows/lofo/gate_gt_mean_seeds')
-main:noauc,TOST equivalence margin (pp),output,analysis/equivalence_dfdm_alias_featprobe/equivalence.json,100*P('gate_minus_mean/equivalence/tost/0.0050/margin')
+main:noauc,"gate-mean LOFO, seeds gate ahead",output,analysis/leakage_table_dfdm_alias/leakage_table.json,P('rows/lofo/gate_gt_mean_seeds')
+main:noauc,TOST equivalence margin (pp),descriptive,,equivalence margin is a design input
 main:noauc,TOST p-value at margin 0.5,output,analysis/equivalence_dfdm_alias_featprobe/equivalence.json,P('gate_minus_mean/equivalence/tost/0.0050/tost_p')
 main:noauc,minimum detectable effect (pp),output,analysis/equivalence_dfdm_alias_featprobe/equivalence.json,100*P('gate_minus_mean/equivalence/mde')
 main:noauc,content router soft variants vs INV-B (pp),output,analysis/content_router/results.json,100*P('pooled_ci_vs_invb/logit_soft/delta');100*P('pooled_ci_vs_invb/gbm_soft/delta')
@@ -58,7 +58,7 @@ main:generality,significant honest-fold cells,output,analysis/generality_dfdm_al
 main:generality,frame count of the re-score,descriptive,,"the frame count of the 64-frame re-score is a scoring configuration, not a computed result"
 main:generality,seed-42 honest-fold probe minus INV-B (pp),output,analysis/equivalence_dfdm_alias_featprobe/equivalence.json,100*P('probe_minus_invb/summary/per_seed_delta/42')
 main:generality,other seeds honest-fold probe minus INV-B (pp),output,analysis/equivalence_dfdm_alias_featprobe/equivalence.json,100*P('probe_minus_invb/summary/per_seed_delta/137');100*P('probe_minus_invb/summary/per_seed_delta/1729')
-main:generality,seed-42 pre-audit grouping (pp),output,analysis/equivalence_dfdm_alias_featprobe/equivalence.json,100*P('anchors/probe_minus_invb_lofo_s42_saved_delta')
+main:generality,seed-42 pre-audit grouping (pp),recorded,analysis/equivalence_dfdm_alias_featprobe/equivalence.json,"100*P('anchors/probe_minus_invb_lofo_s42_saved_delta'); recorded constant (ANCHOR_PROBE_MINUS_INVB_S42) from the pre-audit thirteen-unit run, which is not released"
 main:ffpp,INV-B minus mean LOFO without FF++ (pp),output,analysis/leakage_table_dfdm_alias_noffpp/leakage_table.json,100*P('rows/lofo/invb_minus_mean_auc/delta')
 supp:theorem,videos pooled,output,analysis/tier1_theorem_k4/tier1_theorem.json,P('n_videos')
 supp:theorem,pooled hard-corner oracle macro AUC,table,tableS1,"hard-corner oracle, macro AUC (ceiling)|value"

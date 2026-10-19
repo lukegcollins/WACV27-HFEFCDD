@@ -23,7 +23,7 @@ main:results,"expert macro-AUC spread, FREQ-DCT to DINOv3 (pp)",25
 main:results,"fused macro-AUC band, low",0.946
 main:results,"fused macro-AUC band, high",0.949
 main:noauc,"gate-mean LOFO, difference of seed means (pp)",−0.07
-main:noauc,"gate-mean LOFO, seeds significant",0/3
+main:noauc,"gate-mean LOFO, seeds gate ahead",0/3
 main:noauc,TOST equivalence margin (pp),0.5
 main:noauc,TOST p-value at margin 0.5,0.002
 main:noauc,minimum detectable effect (pp),0.39

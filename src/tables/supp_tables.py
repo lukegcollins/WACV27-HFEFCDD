@@ -3,7 +3,9 @@
 
 Format only: every cell is read from a shipped JSON file, rounded to the paper's precision and printed. The
 arithmetic is limited to x100 (an AUC-scale difference to percentage points), a sign flip where the paper prints the
-opposite difference, and in S6 the sums over experts that the suite rows state.
+opposite difference, in S2 the mean over expert subsets, cells and seeds with a count of significant cells, and in S6
+the sums over experts that the suite rows state. The inline evaluator adds only mean, min and max, sums, ratios,
+differences of two shipped values, abs and counts of true or positive values.
 
 Usage: python src/tables/supp_tables.py {S1|S2|S3|S4|S5|S6|inline|all}
 
@@ -19,7 +21,8 @@ Sources, all under results/:
   S4  analysis/family_robustness_tail/results.json
   S5  analysis/{leakage_table,tail,operating_points}_dfdm_alias and the same with _noffpp
   S6  efficiency/results.json
-  inline  src/fixtures/paper/inline_sources.csv names, for every output claim, the file and the expression to evaluate
+  inline  src/fixtures/paper/inline_sources.csv names, for every output or recorded claim, the file and the
+          expression to evaluate; the 48-of-178 shared reals are counted from the shipped score files
 """
 
 import ast
@@ -29,6 +32,8 @@ import json
 import re
 import sys
 from pathlib import Path
+
+from main_tables import signed
 
 REPO = Path(__file__).resolve().parents[2]
 RESULTS = REPO / "results"
@@ -51,20 +56,10 @@ TAIL = A / "tail_dfdm_alias" / "tail_robustness.json"
 TAIL_NOFFPP = A / "tail_dfdm_alias_noffpp" / "tail_robustness.json"
 EFFICIENCY = RESULTS / "efficiency" / "results.json"
 
-MINUS = "−"
-RIGHT_ARROW = "→"
 
 
 def _load(path):
     return json.loads(Path(path).read_text(encoding="utf-8"))
-
-
-def signed(value, decimals):
-    """Format with an explicit sign and the paper's Unicode minus."""
-    text = f"{abs(value):.{decimals}f}"
-    if float(text) == 0:
-        return text
-    return ("+" if value > 0 else MINUS) + text
 
 
 def star(entry):
@@ -83,7 +78,9 @@ def block(title, header, rows):
 # ---------------------------------------------------------------------------------------------------------------
 def tableS1():
     tier1 = _load(TIER1)["by_k"]["4"]
-    iso = _load(OPERATING)["by_protocol"]["crossfit"]["calib"]["mean_iso"]["brier"]["values"][0]  # seed 42
+    operating = _load(OPERATING)
+    assert operating["seeds"][0] == 42  # values[0] below is the seed-42 run
+    iso = operating["by_protocol"]["crossfit"]["calib"]["mean_iso"]["brier"]["values"][0]
     ceiling = _load(CEILING)
     routing = _load(ROUTING)
     delta = routing["ci_routed_minus"]["invb"]
@@ -112,7 +109,8 @@ def _grand(summary, fold):
 def _ladder(pattern):
     """Mean (pp) of probe minus INV-B over seeds, and significant seeds, from per-seed feature_probe.json files."""
     entries = [_load(p)["ci_probe_minus"]["invb"] for p in sorted(glob.glob(str(DATAAXIS / pattern)))]
-    return 100 * sum(e["delta"] for e in entries) / len(entries), sum(bool(e["significant"]) for e in entries), len(entries)
+    mean = 100 * sum(e["delta"] for e in entries) / len(entries)
+    return mean, sum(bool(e["significant"]) for e in entries), len(entries)
 
 
 def tableS2():
@@ -249,13 +247,25 @@ def _walk(node, parts):
 
 
 class _Source:
-    """One or more result files (a glob may match several); P(path) reads the same path from each."""
+    """One or more result files (a glob may match several); P(path) reads the same path from each.
+
+    A score file (videos.csv) is not read as JSON; reals(i) and shared_reals(i, j) count its real videos.
+    """
 
     def __init__(self, spec):
-        self.documents = []
+        self.documents, self.scores = [], []
         for pattern in spec.split("+"):
-            self.documents.append([_load(p) for p in sorted(glob.glob(str(RESULTS / pattern)))])
-        assert all(self.documents), f"no file matches {spec}"
+            paths = sorted(glob.glob(str(RESULTS / pattern)))
+            assert paths, f"no file matches {pattern}"
+            if pattern.endswith(".csv"):
+                self.scores += paths
+            else:
+                self.documents.append([_load(p) for p in paths])
+
+    def real_ids(self, index):
+        """The video ids of the real (label 0) videos in the index-th score file."""
+        with open(self.scores[index], newline="", encoding="utf-8") as handle:
+            return {r["video_id"] for r in csv.DictReader(handle) if r["label"] == "0"}
 
     def read(self, which, path):
         found = [leaf for document in self.documents[which] for leaf in _walk(document, path.split("/"))]
@@ -299,18 +309,17 @@ def _evaluate(node, source):
             (arg,) = node.args
             assert isinstance(arg, ast.Constant) and isinstance(arg.value, str), "a path is a string literal"
             return source.read("PQR".index(name), arg.value)
+        if name == "reals":
+            return len(source.real_ids(_evaluate(node.args[0], source)))
+        if name == "shared_reals":
+            first, second = (source.real_ids(_evaluate(a, source)) for a in node.args)
+            return len(first & second)
         return _FUNCTIONS[name](*[_evaluate(a, source) for a in node.args])
     raise ValueError(f"expression not allowed: {ast.dump(node)}")
 
 
 def evaluate(spec, key):
-    """Values for one output claim: a list of numbers. Strings such as '3/3' count as their numbers."""
-    if key.startswith("re:"):
-        path, _, _ = spec.partition("+")
-        text = (RESULTS / path).read_text(encoding="utf-8")
-        match = re.search(key[3:], text)
-        assert match, f"{key} not found in {spec}"
-        return [float(g) for g in match.groups()]
+    """Values for one output or recorded claim: a list of numbers. Strings such as '3/3' count as their numbers."""
     source = _Source(spec)
     values = []
     for term in key.split(";"):
@@ -323,12 +332,16 @@ def evaluate(spec, key):
 
 
 def inline():
-    """One line per output claim: section, claim, then the evaluated values, separated by tabs."""
+    """One line per output or recorded claim: section, claim, then the evaluated values, separated by tabs.
+
+    A recorded key is the expression, then "; " and the reason it is recorded rather than recomputed.
+    """
     out = []
     with open(INLINE_SOURCES, newline="", encoding="utf-8") as handle:
         for r in csv.DictReader(handle):
-            if r["kind"] == "output":
-                values = evaluate(r["source"], r["key"])
+            if r["kind"] in ("output", "recorded"):
+                expression = r["key"].split("; ", 1)[0] if r["kind"] == "recorded" else r["key"]
+                values = evaluate(r["source"], expression)
                 out.append("\t".join([r["section"], r["claim"]] + [repr(float(v)) for v in values]))
     return "\n".join(out)
 
