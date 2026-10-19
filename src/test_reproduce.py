@@ -3,11 +3,15 @@
 import json
 import math
 import shutil
+import sys
 
 import pytest
 
 import reproduce
 from conftest import REPO, RUN_TIER_A, TIER_A_REASON
+
+sys.path.insert(0, str(REPO / "src" / "tables"))
+import aurc_ties  # noqa: E402
 
 SHIPPED_OP = REPO / "results" / "analysis" / "operating_points_dfdm_alias" / "operating_points.json"
 # per-seed cells of one LOFO block: rank 3 metrics x 5 combiners, calibration 14, video-weighted rank 15, AURC 5,
@@ -16,16 +20,28 @@ LOFO_SEED_CELLS = 15 + 14 + 15 + 5 + 1
 
 
 def test_canary_recompute(tmp_path):
-    """Seed 42 under LOFO, recomputed from the shipped scores, equals the seed-42 cells of the shipped output."""
-    out = tmp_path / "canary"
+    """Seed 42 under LOFO, recomputed from the shipped scores, equals the seed-42 cells of the shipped output.
+
+    Every cell is compared exactly except the five AURC cells. AURC orders videos by confidence, and the released
+    code orders tied confidences with NumPy's default sort, whose order for ties follows the CPU's SIMD dispatch; the
+    best single expert's scores are saturated, so its AURC moves with the machine. For those five cells the shipped
+    value and the value recomputed here must lie in the range over all tie orders of the same inputs.
+    """
     # the pooled bootstrap CIs need all three seeds, so they cannot match here; 20 resamples keep the run short
-    reproduce.run_module("routing.run_operating_points", "--seeds", "42", "--protocols", "lofo",
-                         "--n-boot", "20", "--out", str(out))
-    got = reproduce.seed_cells(json.loads((out / "operating_points.json").read_text()), 42)
+    captured = aurc_ties.seed42_captured(tmp_path / "canary")
+    got = reproduce.seed_cells(json.loads((tmp_path / "canary" / "operating_points.json").read_text()), 42)
     want = reproduce.seed_cells(json.loads(SHIPPED_OP.read_text()), 42, protocols=("lofo",))
     assert len(want) == LOFO_SEED_CELLS
     assert sorted(got) == sorted(want)
-    assert reproduce.diff_json(want, got) == []
+    aurc_keys = {f"lofo.robustness.aurc.{c}" for c in captured}
+    assert aurc_keys == {k for k in want if ".aurc." in k}
+    assert reproduce.diff_json({k: v for k, v in want.items() if k not in aurc_keys},
+                               {k: v for k, v in got.items() if k not in aurc_keys}) == []
+    for name, (conf, correct) in captured.items():
+        lo, hi = aurc_ties.aurc_tie_bounds(conf, correct)
+        key = f"lofo.robustness.aurc.{name}"
+        for label, value in (("shipped", want[key]), ("recomputed", got[key])):
+            assert lo - 1e-12 <= value <= hi + 1e-12, f"{key} {label} {value} outside [{lo}, {hi}]"
 
 
 def test_diff_json_tolerance():

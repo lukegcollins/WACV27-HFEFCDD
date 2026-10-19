@@ -296,6 +296,8 @@ def test_manifest_commands_run_from_root(args, statuses, tmp_path):
         pytest.skip("needs features (per-frame features are not shipped) or a GPU")
     if words[0] == "src/reproduce.py" and "--list" not in words and not RUN_TIER_A:
         pytest.skip(TIER_A_REASON)
+    if words[0] == "src/tables/aurc_ties.py" and "--printed" in words and not RUN_TIER_A:
+        pytest.skip("AURC cells under three tie rules (about 80 minutes of CPU); set TIER_A=1 to run it")
     run = list(words)
     if words[0] == "src/figures/make_figures.py":
         only = words[words.index("--only") + 1] if "--only" in words else "all"
