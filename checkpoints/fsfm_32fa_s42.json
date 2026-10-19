@@ -1,0 +1,662 @@
+{
+  "run": null,
+  "expert": "fsfm",
+  "variant": "32FA",
+  "seed": 42,
+  "epoch": null,
+  "val_video_auc": null,
+  "source_file": "pretrained/fsfm/fsfm_framework_head.ckpt",
+  "source_sha256": "f6fb0fb125e0b8d5977a5f1b02da324e12f248902bfef26a139e546595c9ce58",
+  "train_commit": "upstream",
+  "base_id": "Wolowolo/fsfm-3c",
+  "base_revision": "59f7b50a1865d53b0cc1c80ec620022c39b11c9a",
+  "base_file": "finetuned_models/FS-VFM_extensions/cross_dataset_DFD_and_DiFF/ViT-L_VF2_600e/FT_on_FF++_c23_32frames/checkpoint-min_val_loss.pth",
+  "base_sha256": "6853808b4a4a719253fd3129335dc41b3667a423e1160c3147af2e5d275abcf7",
+  "base_url": "https://huggingface.co/Wolowolo/fsfm-3c",
+  "base_licence": "LICENSE-FSFM.md",
+  "key_prefix": "model.backbone.model.",
+  "base_key_prefix": "",
+  "peft_wrapped": false,
+  "kept_keys": {
+    "backbone": 0,
+    "lora": 0,
+    "head": 2,
+    "other": 0
+  },
+  "dropped_groups": {
+    "backbone_equal_to_base": 0,
+    "loss_fn": 0,
+    "checkpoint_entries": []
+  },
+  "config": {
+    "dataset_manifest_root": "configs/datasets/manifests/rgb",
+    "default_processing_group": "256w_256h_1.3x_allf_insightface",
+    "label_mapping_file": "configs/datasets/labels/label_mappings_visual.yaml",
+    "label_type": "Binary",
+    "train_dataset_type": "paired",
+    "val_dataset_type": "single",
+    "test_dataset_type": "single",
+    "sequence_length": 1,
+    "temporal_stride": 1,
+    "window_step": 16,
+    "max_sequences_per_video": 4,
+    "clip_step_mode": "position",
+    "test_datasets": [
+      {
+        "name": "FaceForensics++",
+        "log_name": "FF-ORIGINAL-C23",
+        "split": "test",
+        "split_ratio": "T-V-T",
+        "compression": "c23",
+        "methods": [
+          "FF-REAL",
+          "FF-FS_DF",
+          "FF-FR_F2F",
+          "FF-FS_FS",
+          "FF-FR_NT"
+        ],
+        "processing_group": "256w_256h_1.3x_allf_insightface"
+      },
+      {
+        "name": "FaceForensics++",
+        "log_name": "FF-DF-C23",
+        "split": "test",
+        "split_ratio": "T-V-T",
+        "compression": "c23",
+        "methods": [
+          "FF-REAL",
+          "FF-FS_DF"
+        ],
+        "processing_group": "256w_256h_1.3x_allf_insightface"
+      },
+      {
+        "name": "FaceForensics++",
+        "log_name": "FF-F2F-C23",
+        "split": "test",
+        "split_ratio": "T-V-T",
+        "compression": "c23",
+        "methods": [
+          "FF-REAL",
+          "FF-FR_F2F"
+        ],
+        "processing_group": "256w_256h_1.3x_allf_insightface"
+      },
+      {
+        "name": "FaceForensics++",
+        "log_name": "FF-FS-C23",
+        "split": "test",
+        "split_ratio": "T-V-T",
+        "compression": "c23",
+        "methods": [
+          "FF-REAL",
+          "FF-FS_FS"
+        ],
+        "processing_group": "256w_256h_1.3x_allf_insightface"
+      },
+      {
+        "name": "FaceForensics++",
+        "log_name": "FF-NT-C23",
+        "split": "test",
+        "split_ratio": "T-V-T",
+        "compression": "c23",
+        "methods": [
+          "FF-REAL",
+          "FF-FR_NT"
+        ],
+        "processing_group": "256w_256h_1.3x_allf_insightface"
+      },
+      {
+        "name": "FaceForensics++",
+        "log_name": "FF-FSH-C23",
+        "split": "test",
+        "split_ratio": "T-V-T",
+        "compression": "c23",
+        "methods": [
+          "FF-REAL",
+          "FF-FS_FSH"
+        ],
+        "processing_group": "256w_256h_1.3x_allf_insightface"
+      },
+      {
+        "name": "Celeb-DF-v1",
+        "log_name": "CDFv1",
+        "split": "test",
+        "split_ratio": "80-20-T",
+        "methods": [
+          "CDFv1-CR",
+          "CDFv1-YTR",
+          "CDFv1-FS_CS"
+        ],
+        "processing_group": "256w_256h_1.3x_allf_insightface"
+      },
+      {
+        "name": "Celeb-DF-v2",
+        "log_name": "CDFv2",
+        "split": "test",
+        "split_ratio": "80-20-T",
+        "methods": [
+          "CDFv2-CR",
+          "CDFv2-YTR",
+          "CDFv2-FS_CS"
+        ],
+        "processing_group": "256w_256h_1.3x_allf_insightface"
+      },
+      {
+        "name": "Celeb-DF-v3",
+        "log_name": "CDFv3",
+        "split": "test",
+        "split_ratio": "80-20-T",
+        "methods": [
+          "CDFv3-CR",
+          "CDFv3-YTR",
+          "CDFv3-FR_DAGAN",
+          "CDFv3-FR_FSRT",
+          "CDFv3-FR_HYPER",
+          "CDFv3-FR_LIA",
+          "CDFv3-FR_LP",
+          "CDFv3-FR_MCNET",
+          "CDFv3-FR_TPSMM",
+          "CDFv3-FS_BLEND",
+          "CDFv3-FS_CDFV2",
+          "CDFv3-FS_GHOST",
+          "CDFv3-FS_HIFI",
+          "CDFv3-FS_INSW",
+          "CDFv3-FS_MOBILE",
+          "CDFv3-FS_SIM",
+          "CDFv3-FS_UNI",
+          "CDFv3-TF_ANI",
+          "CDFv3-TF_ECHO",
+          "CDFv3-TF_EDTALK",
+          "CDFv3-TF_FLOAT",
+          "CDFv3-TF_IPLAP",
+          "CDFv3-TF_REAL3D",
+          "CDFv3-TF_SAD"
+        ],
+        "processing_group": "256w_256h_1.3x_allf_insightface"
+      },
+      {
+        "name": "DeeperForensics-1.0",
+        "log_name": "DeFo",
+        "split": "test",
+        "split_ratio": "0-0-BM",
+        "methods": [
+          "DeFo-SR",
+          "DeFo-FS_E2E",
+          "DeFo-FS_L1",
+          "DeFo-FS_L2",
+          "DeFo-FS_L3",
+          "DeFo-FS_L4",
+          "DeFo-FS_L5",
+          "DeFo-FS_RND",
+          "DeFo-FS_M2",
+          "DeFo-FS_M3",
+          "DeFo-FS_M4",
+          "DeFo-FR_RP"
+        ],
+        "processing_group": "256w_256h_1.3x_allf_insightface"
+      },
+      {
+        "name": "DeepFakeDetection",
+        "log_name": "DFD-C23",
+        "split": "test",
+        "split_ratio": "0-0-100",
+        "compression": "c23",
+        "methods": [
+          "DFD-AR",
+          "DFD-FS_DFD"
+        ],
+        "processing_group": "256w_256h_1.3x_allf_insightface"
+      },
+      {
+        "name": "DeepSpeak-v1",
+        "log_name": "DSv1",
+        "split": "test",
+        "split_ratio": "80-20-T",
+        "methods": [
+          "DSv1-AR",
+          "DSv1-FS_FF",
+          "DSv1-FS_FFGAN",
+          "DSv1-FS_FFLIVE",
+          "DSv1-LS_RT",
+          "DSv1-LS_W2L"
+        ],
+        "processing_group": "256w_256h_1.3x_allf_insightface"
+      },
+      {
+        "name": "DeepSpeak-v2",
+        "log_name": "DSv2",
+        "split": "test",
+        "split_ratio": "80-20-T",
+        "methods": [
+          "DSv2-AR",
+          "DSv2-FS_FF",
+          "DSv2-LS_D2L",
+          "DSv2-LS_LS",
+          "DSv2-TF_HM",
+          "DSv2-TF_LP",
+          "DSv2-TF_MEMO"
+        ],
+        "processing_group": "256w_256h_1.3x_allf_insightface"
+      },
+      {
+        "name": "DFDC-P",
+        "log_name": "DFDCP",
+        "split": "test",
+        "split_ratio": "80-20-T",
+        "methods": [
+          "DFDCP-REAL",
+          "DFDCP-FS_METHOD_A",
+          "DFDCP-FS_METHOD_B"
+        ],
+        "processing_group": "256w_256h_1.3x_allf_insightface"
+      },
+      {
+        "name": "DFDC",
+        "log_name": "DFDC",
+        "split": "test",
+        "split_ratio": "0-0-T",
+        "methods": [
+          "DFDC-REAL",
+          "DFDC-FS_FAKE"
+        ],
+        "processing_group": "256w_256h_1.3x_allf_insightface"
+      },
+      {
+        "name": "DFDM",
+        "log_name": "DFDM-C23",
+        "split": "test",
+        "split_ratio": "0-0-BM",
+        "compression": "c23",
+        "methods": [
+          "DFDM-REAL",
+          "DFDM-FS_DF",
+          "DFDM-FS_DFL",
+          "DFDM-FS_FS",
+          "DFDM-FS_IAE",
+          "DFDM-FS_LW"
+        ],
+        "processing_group": "256w_256h_1.3x_allf_insightface"
+      },
+      {
+        "name": "FakeAVCeleb-v1_2",
+        "log_name": "FAVC",
+        "split": "test",
+        "split_ratio": "0-0-BM",
+        "methods": [
+          "FAVC-RVRA",
+          "FAVC-FVFA",
+          "FAVC-FVRA",
+          "FAVC-RVFA"
+        ],
+        "integrity_checks": false,
+        "processing_group": "256w_256h_1.3x_allf_insightface"
+      },
+      {
+        "name": "FFIW10K",
+        "log_name": "FFIW10K",
+        "split": "test",
+        "split_ratio": "T-V-T",
+        "methods": [
+          "FFIW-REAL",
+          "FFIW-FS_FAKE"
+        ],
+        "processing_group": "256w_256h_1.3x_allf_insightface"
+      },
+      {
+        "name": "IDForge-v1",
+        "log_name": "IDFv1",
+        "split": "test",
+        "split_ratio": "0-0-BM",
+        "methods": [
+          "IDFv1-REAL",
+          "IDFv1-RVC_TM",
+          "IDFv1-TTS_TG",
+          "IDFv1-TTS_TM",
+          "IDFv1-FS_AM_TM",
+          "IDFv1-FS_RVC_TM",
+          "IDFv1-FS_TTS",
+          "IDFv1-FS_TTS_TG",
+          "IDFv1-LS_AM_TM",
+          "IDFv1-LS_RVC_TM",
+          "IDFv1-LS_TTS_TG"
+        ],
+        "integrity_checks": false,
+        "processing_group": "256w_256h_1.3x_allf_insightface"
+      },
+      {
+        "name": "KoDF",
+        "log_name": "KoDF-BM",
+        "split": "test",
+        "split_ratio": "0-0-BM",
+        "methods": [
+          "KoDF-REAL",
+          "KoDF-LS_AD",
+          "KoDF-FS_DFFS",
+          "KoDF-FS_DFL",
+          "KoDF-FR_FO",
+          "KoDF-FS_FSG"
+        ],
+        "processing_group": "256w_256h_1.3x_allf_insightface"
+      },
+      {
+        "name": "PolyGlotFake",
+        "log_name": "PGF",
+        "split": "test",
+        "split_ratio": "0-0-BM",
+        "methods": [
+          "PGF-AR",
+          "PGF-EN",
+          "PGF-ES",
+          "PGF-FR",
+          "PGF-JA",
+          "PGF-RU",
+          "PGF-ZH",
+          "PGF-LS_TO_AR",
+          "PGF-LS_TO_EN",
+          "PGF-LS_TO_ES",
+          "PGF-LS_TO_FR",
+          "PGF-LS_TO_JA",
+          "PGF-LS_TO_RU",
+          "PGF-LS_TO_ZH"
+        ],
+        "processing_group": "256w_256h_1.3x_allf_insightface"
+      },
+      {
+        "name": "UADFV",
+        "log_name": "UADFV",
+        "split": "test",
+        "split_ratio": "0-0-100",
+        "methods": [
+          "UADFV-REAL",
+          "UADFV-FS_FAKE"
+        ],
+        "processing_group": "256w_256h_1.3x_allf_insightface"
+      }
+    ],
+    "loss_type": "supcon",
+    "loss_config": {
+      "alpha": 1.0,
+      "use_gtl": false,
+      "use_axis_margin": false,
+      "use_residual_uniformity": false,
+      "ce_only_in_eval": true,
+      "extra": {
+        "supcon_temperature": 0.1,
+        "supcon_projection_hidden": 512,
+        "supcon_projection_dim": 256,
+        "supcon_alpha": 1.0,
+        "supcon_beta": 1.0
+      }
+    },
+    "backbone_name": "fsfm",
+    "backbone_config": {
+      "name": "fsfm_vitl16",
+      "weights_dir": "./pretrained/fsfm/FSVFM_ViTL_FFpp_c23_32f.pth",
+      "freeze_mode": "full",
+      "l2_normalize": false,
+      "force_fp32": false,
+      "mean": [
+        0.5482207536697388,
+        0.42340534925460815,
+        0.3654651641845703
+      ],
+      "std": [
+        0.2789176106452942,
+        0.2438540756702423,
+        0.23493893444538116
+      ],
+      "extra": {
+        "input_already_normalized": true,
+        "img_size": 224
+      }
+    },
+    "head_config": {
+      "type": "linear",
+      "hidden_dim": 0,
+      "dropout": 0.0,
+      "num_classes": 2
+    },
+    "model_name": "orthoflow",
+    "resolution": 224,
+    "gpu_normalize": false,
+    "use_data_augmentation": true,
+    "augmentations": {
+      "validation": [
+        {
+          "name": "Resize",
+          "params": {
+            "height": 224,
+            "width": 224
+          }
+        },
+        {
+          "name": "Normalize",
+          "params": {
+            "mean": [
+              0.5482207536697388,
+              0.42340534925460815,
+              0.3654651641845703
+            ],
+            "std": [
+              0.2789176106452942,
+              0.2438540756702423,
+              0.23493893444538116
+            ]
+          }
+        },
+        {
+          "name": "ToTensorV2"
+        }
+      ]
+    },
+    "temporal_alignment_mode": "index_aligned",
+    "temporal_alignment_tolerance": 2,
+    "dataset_root_env": "DFW_DATASETS_ROOT",
+    "dataset_config_root": "configs/datasets/preprocessing/dataset_config",
+    "active_variant": "32FA",
+    "variants": {
+      "32FA": {
+        "dataset_type": "single",
+        "sequence_length": 1,
+        "scan_mode": "balanced",
+        "max_frames_per_video": 32,
+        "train_batch_size": 32,
+        "test_batch_size": 512
+      },
+      "32FC": {
+        "dataset_type": "sequence",
+        "sequence_length": 16,
+        "temporal_stride": 1,
+        "window_step": 16,
+        "max_sequences_per_video": 2,
+        "clip_step_mode": "position",
+        "start_offset": 0,
+        "train_batch_size": 4,
+        "test_batch_size": 32
+      },
+      "64FA": {
+        "dataset_type": "single",
+        "sequence_length": 1,
+        "scan_mode": "balanced",
+        "max_frames_per_video": 64,
+        "train_batch_size": 32,
+        "test_batch_size": 512
+      },
+      "64FC": {
+        "dataset_type": "sequence",
+        "sequence_length": 16,
+        "temporal_stride": 1,
+        "window_step": 16,
+        "max_sequences_per_video": 4,
+        "clip_step_mode": "position",
+        "start_offset": 0,
+        "train_batch_size": 8,
+        "test_batch_size": 32
+      },
+      "ALLF": {
+        "dataset_type": "sequence",
+        "sequence_length": 16,
+        "temporal_stride": 1,
+        "window_step": 16,
+        "max_sequences_per_video": 0,
+        "clip_step_mode": "position",
+        "start_offset": 0,
+        "train_batch_size": 8,
+        "test_batch_size": 32
+      }
+    },
+    "modalities": {
+      "frames": {
+        "enabled": true,
+        "required": true,
+        "aux_missing_policy": "skip_video"
+      },
+      "masks": {
+        "enabled": false,
+        "aux_missing_policy": "mask_aux"
+      },
+      "landmarks": {
+        "enabled": false,
+        "aux_missing_policy": "skip_video"
+      },
+      "facemesh": {
+        "enabled": false,
+        "aux_missing_policy": "mask_aux"
+      },
+      "face_attrs": {
+        "enabled": false,
+        "aux_missing_policy": "skip_video"
+      },
+      "bitstream": {
+        "enabled": false,
+        "aux_missing_policy": "skip_video"
+      },
+      "per_split": {
+        "train": {
+          "masks": {
+            "enabled": true
+          },
+          "facemesh": {
+            "enabled": true
+          }
+        },
+        "val": {
+          "facemesh": {
+            "enabled": true
+          }
+        },
+        "test": {}
+      }
+    },
+    "train_datasets": [
+      {
+        "name": "FaceForensics++",
+        "log_name": "FF-DF-C23",
+        "split": "train",
+        "split_ratio": "T-V-T",
+        "compression": "c23",
+        "methods": [
+          "FF-REAL",
+          "FF-FS_DF"
+        ],
+        "processing_group": "256w_256h_1.3x_allf_insightface"
+      },
+      {
+        "name": "FaceForensics++",
+        "log_name": "FF-F2F-C23",
+        "split": "train",
+        "split_ratio": "T-V-T",
+        "compression": "c23",
+        "methods": [
+          "FF-REAL",
+          "FF-FR_F2F"
+        ],
+        "processing_group": "256w_256h_1.3x_allf_insightface"
+      },
+      {
+        "name": "FaceForensics++",
+        "log_name": "FF-FS-C23",
+        "split": "train",
+        "split_ratio": "T-V-T",
+        "compression": "c23",
+        "methods": [
+          "FF-REAL",
+          "FF-FS_FS"
+        ],
+        "processing_group": "256w_256h_1.3x_allf_insightface"
+      },
+      {
+        "name": "FaceForensics++",
+        "log_name": "FF-NT-C23",
+        "split": "train",
+        "split_ratio": "T-V-T",
+        "compression": "c23",
+        "methods": [
+          "FF-REAL",
+          "FF-FR_NT"
+        ],
+        "processing_group": "256w_256h_1.3x_allf_insightface"
+      }
+    ],
+    "val_datasets": [
+      {
+        "name": "DeepSpeak-v2",
+        "log_name": "DSv2-VAL",
+        "split": "val",
+        "split_ratio": "80-20-T",
+        "processing_group": "256w_256h_1.3x_allf_insightface"
+      },
+      {
+        "name": "Celeb-DF-v3",
+        "log_name": "CDFv3-VAL",
+        "split": "val",
+        "split_ratio": "80-20-T",
+        "processing_group": "256w_256h_1.3x_allf_insightface"
+      },
+      {
+        "name": "FaceForensics++",
+        "log_name": "FF-FSH-C23-VAL",
+        "split": "val",
+        "split_ratio": "T-V-T",
+        "compression": "c23",
+        "methods": [
+          "FF-REAL",
+          "FF-FS_FSH"
+        ],
+        "processing_group": "256w_256h_1.3x_allf_insightface"
+      }
+    ],
+    "scan_mode": "balanced",
+    "frame_num": {
+      "train": 32,
+      "val": 32,
+      "test": 32
+    },
+    "train_batchSize": 32,
+    "test_batchSize": 256,
+    "nEpochs": 10,
+    "lr_cycle_epochs": 10,
+    "auto_test": {
+      "enabled": false
+    },
+    "checkpoint_config": {
+      "save_top_k": 1,
+      "save_last": true,
+      "save_per_dataset": false,
+      "save_average": false
+    },
+    "manualSeed": 42,
+    "task_target": "wacv_score_fsfm_32fa"
+  },
+  "parts_file": "fsfm_32fa_s42.safetensors",
+  "parts_sha256": "86a86c4aba06520283350de056348cde377d5dd4f6a12981e9401d9144dd15ae",
+  "head_from_base": {
+    "model.head.head.1.weight": "head.weight",
+    "model.head.head.1.bias": "head.bias",
+    "row_order": [
+      1,
+      0
+    ],
+    "identical": true
+  }
+}

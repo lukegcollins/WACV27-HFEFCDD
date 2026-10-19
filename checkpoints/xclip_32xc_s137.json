@@ -1,0 +1,963 @@
+{
+  "run": "wacv_xclip_32xc_s137",
+  "expert": "xclip",
+  "variant": "32XC",
+  "seed": 137,
+  "epoch": 7,
+  "val_video_auc": 0.776,
+  "source_file": "wacv_xclip_32xc_s137/checkpoints/epoch=07-video_auc=0.7760.ckpt",
+  "source_sha256": "47d47388d76028f1694e5b9de00fbf5f8af584ab68f9127657103bbcb7cf3b36",
+  "train_commit": "8e2edfd5863a224457122ffa2026587ab821e04f",
+  "base_id": "microsoft/xclip-large-patch14",
+  "base_revision": "a9dd1429a16cf305df2aaea232d5e8dceba1c675",
+  "base_file": "model.safetensors",
+  "base_sha256": "5dfd16f191d773419419419b3ed4f4b72c20923347b0265373bd733fd69f7332",
+  "base_url": "https://huggingface.co/microsoft/xclip-large-patch14",
+  "base_licence": "LICENSE-XCLIP.md",
+  "key_prefix": "model.backbone.model.base_model.model.",
+  "base_key_prefix": "",
+  "peft_wrapped": true,
+  "kept_keys": {
+    "backbone": 0,
+    "lora": 192,
+    "head": 2,
+    "other": 0
+  },
+  "dropped_groups": {
+    "backbone_equal_to_base": 927,
+    "loss_fn": 17,
+    "checkpoint_entries": [
+      "callbacks",
+      "global_step",
+      "loops",
+      "lr_schedulers",
+      "nan_count",
+      "optimizer_states",
+      "pytorch-lightning_version"
+    ]
+  },
+  "config": {
+    "model_name": "orthoflow",
+    "task_target": "wacv_xclip_32xc_s137",
+    "log_dir": "./training/logs",
+    "backbone_name": "xclip",
+    "backbone": {
+      "name": "xclip_large_patch14",
+      "weights_dir": null,
+      "freeze_mode": "lora",
+      "l2_normalize": true,
+      "mean": [
+        0.485,
+        0.456,
+        0.406
+      ],
+      "std": [
+        0.229,
+        0.224,
+        0.225
+      ],
+      "force_fp32": false,
+      "lora": null,
+      "extra": {
+        "lora_r": 16,
+        "lora_alpha": 32,
+        "lora_dropout": 0.05,
+        "lora_projections": [
+          "q_proj",
+          "k_proj",
+          "v_proj",
+          "out_proj"
+        ],
+        "lora_include_mit": false,
+        "lora_include_prompts_gen": false,
+        "input_already_normalized": true
+      }
+    },
+    "head": {
+      "type": "linear",
+      "hidden_dim": 2048,
+      "dropout": 0.1,
+      "num_classes": 2,
+      "extra": {}
+    },
+    "loss": {
+      "weighting_mode": "static",
+      "alpha": 1.0,
+      "beta": 0.0,
+      "gamma": 1.0,
+      "use_gtl": true,
+      "use_axis_margin": false,
+      "use_residual_uniformity": false,
+      "use_paired_slerp_aug": false,
+      "ce_only_in_eval": true,
+      "debug_log_params": false,
+      "residual_loss": "l2",
+      "uniformity_t": 2.0,
+      "axis_margin": 1.5,
+      "residual_uniformity_t": 3.0,
+      "gtl_disc_weight": 1.0,
+      "gtl_small_weight": 0.2,
+      "gtl_hidden_dim": 512,
+      "gtl_output_dim": 256,
+      "gtl_mixing_c": 0.01,
+      "use_hard_rr_negatives": true,
+      "slerp_pair_multiplier": 1,
+      "use_per_video_v": false,
+      "delta": 0.0,
+      "ortho_margin": 0.1,
+      "magnitude_tau": 0.05,
+      "spatial_ratio": 0.5,
+      "extra": {}
+    },
+    "data": {
+      "dataset_manifest_root": "configs/datasets/manifests/rgb",
+      "default_processing_group": "256w_256h_1.3x_allf_insightface",
+      "dataset_type": "standard",
+      "train_dataset_type": "paired_sequence",
+      "val_dataset_type": "sequence",
+      "test_dataset_type": "sequence",
+      "temporal_alignment_mode": "index_aligned",
+      "temporal_alignment_tolerance": 2,
+      "train_datasets": [
+        {
+          "name": "FaceForensics++",
+          "split": "train",
+          "split_ratio": "T-V-T",
+          "log_name": "FF-DF-C23",
+          "methods": [
+            "FF-REAL",
+            "FF-FS_DF"
+          ],
+          "compression": "c23",
+          "processing_group": "256w_256h_1.3x_allf_insightface",
+          "integrity_checks": true,
+          "variant": null,
+          "modalities": null,
+          "dataset_root": null
+        },
+        {
+          "name": "FaceForensics++",
+          "split": "train",
+          "split_ratio": "T-V-T",
+          "log_name": "FF-F2F-C23",
+          "methods": [
+            "FF-REAL",
+            "FF-FR_F2F"
+          ],
+          "compression": "c23",
+          "processing_group": "256w_256h_1.3x_allf_insightface",
+          "integrity_checks": true,
+          "variant": null,
+          "modalities": null,
+          "dataset_root": null
+        },
+        {
+          "name": "FaceForensics++",
+          "split": "train",
+          "split_ratio": "T-V-T",
+          "log_name": "FF-FS-C23",
+          "methods": [
+            "FF-REAL",
+            "FF-FS_FS"
+          ],
+          "compression": "c23",
+          "processing_group": "256w_256h_1.3x_allf_insightface",
+          "integrity_checks": true,
+          "variant": null,
+          "modalities": null,
+          "dataset_root": null
+        },
+        {
+          "name": "FaceForensics++",
+          "split": "train",
+          "split_ratio": "T-V-T",
+          "log_name": "FF-NT-C23",
+          "methods": [
+            "FF-REAL",
+            "FF-FR_NT"
+          ],
+          "compression": "c23",
+          "processing_group": "256w_256h_1.3x_allf_insightface",
+          "integrity_checks": true,
+          "variant": null,
+          "modalities": null,
+          "dataset_root": null
+        }
+      ],
+      "val_datasets": [
+        {
+          "name": "DeepSpeak-v2",
+          "split": "val",
+          "split_ratio": "80-20-T",
+          "log_name": "DSv2-VAL",
+          "methods": "all",
+          "compression": null,
+          "processing_group": "256w_256h_1.3x_allf_insightface",
+          "integrity_checks": true,
+          "variant": null,
+          "modalities": null,
+          "dataset_root": null
+        },
+        {
+          "name": "Celeb-DF-v3",
+          "split": "val",
+          "split_ratio": "80-20-T",
+          "log_name": "CDFv3-VAL",
+          "methods": "all",
+          "compression": null,
+          "processing_group": "256w_256h_1.3x_allf_insightface",
+          "integrity_checks": true,
+          "variant": null,
+          "modalities": null,
+          "dataset_root": null
+        },
+        {
+          "name": "FaceForensics++",
+          "split": "val",
+          "split_ratio": "T-V-T",
+          "log_name": "FF-FSH-C23-VAL",
+          "methods": [
+            "FF-REAL",
+            "FF-FS_FSH"
+          ],
+          "compression": "c23",
+          "processing_group": "256w_256h_1.3x_allf_insightface",
+          "integrity_checks": true,
+          "variant": null,
+          "modalities": null,
+          "dataset_root": null
+        }
+      ],
+      "test_datasets": [
+        {
+          "name": "FaceForensics++",
+          "split": "test",
+          "split_ratio": "T-V-T",
+          "log_name": "FF-ORIGINAL-C23",
+          "methods": [
+            "FF-REAL",
+            "FF-FS_DF",
+            "FF-FR_F2F",
+            "FF-FS_FS",
+            "FF-FR_NT"
+          ],
+          "compression": "c23",
+          "processing_group": "256w_256h_1.3x_allf_insightface",
+          "integrity_checks": true,
+          "variant": null,
+          "modalities": null,
+          "dataset_root": null
+        },
+        {
+          "name": "FaceForensics++",
+          "split": "test",
+          "split_ratio": "T-V-T",
+          "log_name": "FF-DF-C23",
+          "methods": [
+            "FF-REAL",
+            "FF-FS_DF"
+          ],
+          "compression": "c23",
+          "processing_group": "256w_256h_1.3x_allf_insightface",
+          "integrity_checks": true,
+          "variant": null,
+          "modalities": null,
+          "dataset_root": null
+        },
+        {
+          "name": "FaceForensics++",
+          "split": "test",
+          "split_ratio": "T-V-T",
+          "log_name": "FF-F2F-C23",
+          "methods": [
+            "FF-REAL",
+            "FF-FR_F2F"
+          ],
+          "compression": "c23",
+          "processing_group": "256w_256h_1.3x_allf_insightface",
+          "integrity_checks": true,
+          "variant": null,
+          "modalities": null,
+          "dataset_root": null
+        },
+        {
+          "name": "FaceForensics++",
+          "split": "test",
+          "split_ratio": "T-V-T",
+          "log_name": "FF-FS-C23",
+          "methods": [
+            "FF-REAL",
+            "FF-FS_FS"
+          ],
+          "compression": "c23",
+          "processing_group": "256w_256h_1.3x_allf_insightface",
+          "integrity_checks": true,
+          "variant": null,
+          "modalities": null,
+          "dataset_root": null
+        },
+        {
+          "name": "FaceForensics++",
+          "split": "test",
+          "split_ratio": "T-V-T",
+          "log_name": "FF-NT-C23",
+          "methods": [
+            "FF-REAL",
+            "FF-FR_NT"
+          ],
+          "compression": "c23",
+          "processing_group": "256w_256h_1.3x_allf_insightface",
+          "integrity_checks": true,
+          "variant": null,
+          "modalities": null,
+          "dataset_root": null
+        },
+        {
+          "name": "FaceForensics++",
+          "split": "test",
+          "split_ratio": "T-V-T",
+          "log_name": "FF-FSH-C23",
+          "methods": [
+            "FF-REAL",
+            "FF-FS_FSH"
+          ],
+          "compression": "c23",
+          "processing_group": "256w_256h_1.3x_allf_insightface",
+          "integrity_checks": true,
+          "variant": null,
+          "modalities": null,
+          "dataset_root": null
+        },
+        {
+          "name": "Celeb-DF-v1",
+          "split": "test",
+          "split_ratio": "80-20-T",
+          "log_name": "CDFv1",
+          "methods": [
+            "CDFv1-CR",
+            "CDFv1-YTR",
+            "CDFv1-FS_CS"
+          ],
+          "compression": null,
+          "processing_group": "256w_256h_1.3x_allf_insightface",
+          "integrity_checks": true,
+          "variant": null,
+          "modalities": null,
+          "dataset_root": null
+        },
+        {
+          "name": "Celeb-DF-v2",
+          "split": "test",
+          "split_ratio": "80-20-T",
+          "log_name": "CDFv2",
+          "methods": [
+            "CDFv2-CR",
+            "CDFv2-YTR",
+            "CDFv2-FS_CS"
+          ],
+          "compression": null,
+          "processing_group": "256w_256h_1.3x_allf_insightface",
+          "integrity_checks": true,
+          "variant": null,
+          "modalities": null,
+          "dataset_root": null
+        },
+        {
+          "name": "Celeb-DF-v3",
+          "split": "test",
+          "split_ratio": "80-20-T",
+          "log_name": "CDFv3",
+          "methods": [
+            "CDFv3-CR",
+            "CDFv3-YTR",
+            "CDFv3-FR_DAGAN",
+            "CDFv3-FR_FSRT",
+            "CDFv3-FR_HYPER",
+            "CDFv3-FR_LIA",
+            "CDFv3-FR_LP",
+            "CDFv3-FR_MCNET",
+            "CDFv3-FR_TPSMM",
+            "CDFv3-FS_BLEND",
+            "CDFv3-FS_CDFV2",
+            "CDFv3-FS_GHOST",
+            "CDFv3-FS_HIFI",
+            "CDFv3-FS_INSW",
+            "CDFv3-FS_MOBILE",
+            "CDFv3-FS_SIM",
+            "CDFv3-FS_UNI",
+            "CDFv3-TF_ANI",
+            "CDFv3-TF_ECHO",
+            "CDFv3-TF_EDTALK",
+            "CDFv3-TF_FLOAT",
+            "CDFv3-TF_IPLAP",
+            "CDFv3-TF_REAL3D",
+            "CDFv3-TF_SAD"
+          ],
+          "compression": null,
+          "processing_group": "256w_256h_1.3x_allf_insightface",
+          "integrity_checks": true,
+          "variant": null,
+          "modalities": null,
+          "dataset_root": null
+        },
+        {
+          "name": "DeeperForensics-1.0",
+          "split": "test",
+          "split_ratio": "0-0-BM",
+          "log_name": "DeFo",
+          "methods": [
+            "DeFo-SR",
+            "DeFo-FS_E2E",
+            "DeFo-FS_L1",
+            "DeFo-FS_L2",
+            "DeFo-FS_L3",
+            "DeFo-FS_L4",
+            "DeFo-FS_L5",
+            "DeFo-FS_RND",
+            "DeFo-FS_M2",
+            "DeFo-FS_M3",
+            "DeFo-FS_M4",
+            "DeFo-FR_RP"
+          ],
+          "compression": null,
+          "processing_group": "256w_256h_1.3x_allf_insightface",
+          "integrity_checks": true,
+          "variant": null,
+          "modalities": null,
+          "dataset_root": null
+        },
+        {
+          "name": "DeepFakeDetection",
+          "split": "test",
+          "split_ratio": "0-0-100",
+          "log_name": "DFD-C23",
+          "methods": [
+            "DFD-AR",
+            "DFD-FS_DFD"
+          ],
+          "compression": "c23",
+          "processing_group": "256w_256h_1.3x_allf_insightface",
+          "integrity_checks": true,
+          "variant": null,
+          "modalities": null,
+          "dataset_root": null
+        },
+        {
+          "name": "DeepSpeak-v1",
+          "split": "test",
+          "split_ratio": "80-20-T",
+          "log_name": "DSv1",
+          "methods": [
+            "DSv1-AR",
+            "DSv1-FS_FF",
+            "DSv1-FS_FFGAN",
+            "DSv1-FS_FFLIVE",
+            "DSv1-LS_RT",
+            "DSv1-LS_W2L"
+          ],
+          "compression": null,
+          "processing_group": "256w_256h_1.3x_allf_insightface",
+          "integrity_checks": true,
+          "variant": null,
+          "modalities": null,
+          "dataset_root": null
+        },
+        {
+          "name": "DeepSpeak-v2",
+          "split": "test",
+          "split_ratio": "80-20-T",
+          "log_name": "DSv2",
+          "methods": [
+            "DSv2-AR",
+            "DSv2-FS_FF",
+            "DSv2-LS_D2L",
+            "DSv2-LS_LS",
+            "DSv2-TF_HM",
+            "DSv2-TF_LP",
+            "DSv2-TF_MEMO"
+          ],
+          "compression": null,
+          "processing_group": "256w_256h_1.3x_allf_insightface",
+          "integrity_checks": true,
+          "variant": null,
+          "modalities": null,
+          "dataset_root": null
+        },
+        {
+          "name": "DFDC-P",
+          "split": "test",
+          "split_ratio": "80-20-T",
+          "log_name": "DFDCP",
+          "methods": [
+            "DFDCP-REAL",
+            "DFDCP-FS_METHOD_A",
+            "DFDCP-FS_METHOD_B"
+          ],
+          "compression": null,
+          "processing_group": "256w_256h_1.3x_allf_insightface",
+          "integrity_checks": true,
+          "variant": null,
+          "modalities": null,
+          "dataset_root": null
+        },
+        {
+          "name": "DFDC",
+          "split": "test",
+          "split_ratio": "0-0-T",
+          "log_name": "DFDC",
+          "methods": [
+            "DFDC-REAL",
+            "DFDC-FS_FAKE"
+          ],
+          "compression": null,
+          "processing_group": "256w_256h_1.3x_allf_insightface",
+          "integrity_checks": true,
+          "variant": null,
+          "modalities": null,
+          "dataset_root": null
+        },
+        {
+          "name": "DFDM",
+          "split": "test",
+          "split_ratio": "0-0-BM",
+          "log_name": "DFDM-C23",
+          "methods": [
+            "DFDM-REAL",
+            "DFDM-FS_DF",
+            "DFDM-FS_DFL",
+            "DFDM-FS_FS",
+            "DFDM-FS_IAE",
+            "DFDM-FS_LW"
+          ],
+          "compression": "c23",
+          "processing_group": "256w_256h_1.3x_allf_insightface",
+          "integrity_checks": true,
+          "variant": null,
+          "modalities": null,
+          "dataset_root": null
+        },
+        {
+          "name": "FakeAVCeleb-v1_2",
+          "split": "test",
+          "split_ratio": "0-0-BM",
+          "log_name": "FAVC",
+          "methods": [
+            "FAVC-RVRA",
+            "FAVC-FVFA",
+            "FAVC-FVRA",
+            "FAVC-RVFA"
+          ],
+          "compression": null,
+          "processing_group": "256w_256h_1.3x_allf_insightface",
+          "integrity_checks": false,
+          "variant": null,
+          "modalities": null,
+          "dataset_root": null
+        },
+        {
+          "name": "FFIW10K",
+          "split": "test",
+          "split_ratio": "T-V-T",
+          "log_name": "FFIW10K",
+          "methods": [
+            "FFIW-REAL",
+            "FFIW-FS_FAKE"
+          ],
+          "compression": null,
+          "processing_group": "256w_256h_1.3x_allf_insightface",
+          "integrity_checks": true,
+          "variant": null,
+          "modalities": null,
+          "dataset_root": null
+        },
+        {
+          "name": "IDForge-v1",
+          "split": "test",
+          "split_ratio": "0-0-BM",
+          "log_name": "IDFv1",
+          "methods": [
+            "IDFv1-REAL",
+            "IDFv1-RVC_TM",
+            "IDFv1-TTS_TG",
+            "IDFv1-TTS_TM",
+            "IDFv1-FS_AM_TM",
+            "IDFv1-FS_RVC_TM",
+            "IDFv1-FS_TTS",
+            "IDFv1-FS_TTS_TG",
+            "IDFv1-LS_AM_TM",
+            "IDFv1-LS_RVC_TM",
+            "IDFv1-LS_TTS_TG"
+          ],
+          "compression": null,
+          "processing_group": "256w_256h_1.3x_allf_insightface",
+          "integrity_checks": false,
+          "variant": null,
+          "modalities": null,
+          "dataset_root": null
+        },
+        {
+          "name": "KoDF",
+          "split": "test",
+          "split_ratio": "0-0-BM",
+          "log_name": "KoDF-BM",
+          "methods": [
+            "KoDF-REAL",
+            "KoDF-LS_AD",
+            "KoDF-FS_DFFS",
+            "KoDF-FS_DFL",
+            "KoDF-FR_FO",
+            "KoDF-FS_FSG"
+          ],
+          "compression": null,
+          "processing_group": "256w_256h_1.3x_allf_insightface",
+          "integrity_checks": true,
+          "variant": null,
+          "modalities": null,
+          "dataset_root": null
+        },
+        {
+          "name": "PolyGlotFake",
+          "split": "test",
+          "split_ratio": "0-0-BM",
+          "log_name": "PGF",
+          "methods": [
+            "PGF-AR",
+            "PGF-EN",
+            "PGF-ES",
+            "PGF-FR",
+            "PGF-JA",
+            "PGF-RU",
+            "PGF-ZH",
+            "PGF-LS_TO_AR",
+            "PGF-LS_TO_EN",
+            "PGF-LS_TO_ES",
+            "PGF-LS_TO_FR",
+            "PGF-LS_TO_JA",
+            "PGF-LS_TO_RU",
+            "PGF-LS_TO_ZH"
+          ],
+          "compression": null,
+          "processing_group": "256w_256h_1.3x_allf_insightface",
+          "integrity_checks": true,
+          "variant": null,
+          "modalities": null,
+          "dataset_root": null
+        },
+        {
+          "name": "UADFV",
+          "split": "test",
+          "split_ratio": "0-0-100",
+          "log_name": "UADFV",
+          "methods": [
+            "UADFV-REAL",
+            "UADFV-FS_FAKE"
+          ],
+          "compression": null,
+          "processing_group": "256w_256h_1.3x_allf_insightface",
+          "integrity_checks": true,
+          "variant": null,
+          "modalities": null,
+          "dataset_root": null
+        }
+      ],
+      "dataset_json_folder": "preprocessing/extended/dataset_json",
+      "compression": "c23",
+      "train_batch_size": 2,
+      "test_batch_size": 8,
+      "workers": 4,
+      "frame_num_train": 32,
+      "frame_num_val": 32,
+      "frame_num_test": 32,
+      "resolution": 256,
+      "with_mask": false,
+      "with_landmark": false,
+      "use_data_augmentation": true,
+      "lmdb": false,
+      "scan_mode": "balanced",
+      "max_frames_per_video": 50,
+      "label_mapping_file": "configs/datasets/labels/label_mappings_visual.yaml",
+      "label_type": "Binary",
+      "train_temporal_datasets": [],
+      "gpu_normalize": true,
+      "use_video_grouped_sampler": false,
+      "gsd_num_videos_per_batch": 8,
+      "gsd_frames_per_video": 4,
+      "temporal": {
+        "sequence_length": 16,
+        "temporal_stride": 1,
+        "window_step": 16,
+        "max_sequences_per_video": 2,
+        "start_offset": 0,
+        "clip_step_mode": "position",
+        "pairing_mode": "strict",
+        "sync_augmentations": true,
+        "sync_threshold": 5,
+        "aggregation_method": "mean",
+        "aggregation_threshold": 0.5
+      },
+      "dataset_root_env": "DFW_DATASETS_ROOT",
+      "dataset_config_root": "configs/datasets/preprocessing/dataset_config",
+      "active_variant": "32FC",
+      "variants": {
+        "32FA": {
+          "dataset_type": "single",
+          "sequence_length": 1,
+          "scan_mode": "balanced",
+          "max_frames_per_video": 32,
+          "train_batch_size": 1,
+          "test_batch_size": 48
+        },
+        "32FC": {
+          "dataset_type": "sequence",
+          "sequence_length": 16,
+          "temporal_stride": 1,
+          "window_step": 16,
+          "max_sequences_per_video": 2,
+          "clip_step_mode": "position",
+          "start_offset": 0,
+          "train_batch_size": 1,
+          "test_batch_size": 48
+        },
+        "64FA": {
+          "dataset_type": "single",
+          "sequence_length": 1,
+          "scan_mode": "balanced",
+          "max_frames_per_video": 64,
+          "train_batch_size": 1,
+          "test_batch_size": 48
+        },
+        "64FC": {
+          "dataset_type": "sequence",
+          "sequence_length": 16,
+          "temporal_stride": 1,
+          "window_step": 16,
+          "max_sequences_per_video": 4,
+          "clip_step_mode": "position",
+          "start_offset": 0,
+          "train_batch_size": 1,
+          "test_batch_size": 48
+        },
+        "ALLF": {
+          "dataset_type": "sequence",
+          "sequence_length": 16,
+          "temporal_stride": 1,
+          "window_step": 16,
+          "max_sequences_per_video": 0,
+          "clip_step_mode": "position",
+          "start_offset": 0,
+          "train_batch_size": 1,
+          "test_batch_size": 48
+        }
+      },
+      "modalities": {
+        "frames": {
+          "enabled": true,
+          "required": true,
+          "aux_missing_policy": "skip_video"
+        },
+        "masks": {
+          "enabled": false,
+          "aux_missing_policy": "mask_aux"
+        },
+        "landmarks": {
+          "enabled": false,
+          "aux_missing_policy": "skip_video"
+        },
+        "facemesh": {
+          "enabled": false,
+          "aux_missing_policy": "mask_aux"
+        },
+        "face_attrs": {
+          "enabled": false,
+          "aux_missing_policy": "skip_video"
+        },
+        "bitstream": {
+          "enabled": false,
+          "aux_missing_policy": "skip_video"
+        },
+        "per_split": {
+          "train": {
+            "masks": {
+              "enabled": true
+            },
+            "facemesh": {
+              "enabled": true
+            }
+          },
+          "val": {
+            "facemesh": {
+              "enabled": true
+            }
+          },
+          "test": {}
+        }
+      }
+    },
+    "training": {
+      "start_epoch": 0,
+      "num_epochs": 10,
+      "seed": 137,
+      "grad_accum_steps": 8,
+      "grad_clip": 1.0,
+      "nan_check_frequency": 500,
+      "max_nan_tolerance": 5,
+      "use_amp": true,
+      "use_compile": false,
+      "compile_mode": "default",
+      "cudnn_benchmark": true,
+      "deterministic": false,
+      "ddp": false,
+      "local_rank": 0
+    },
+    "optimizer": {
+      "type": "adamw",
+      "lr": 0.001,
+      "weight_decay": 0.01,
+      "beta1": 0.9,
+      "beta2": 0.999,
+      "eps": 1e-08,
+      "amsgrad": false,
+      "momentum": 0.9,
+      "nesterov": false,
+      "extra": {
+        "head_lr": 0.001,
+        "backbone_lr": 5e-05,
+        "backbone_lr_multiplier": 0.05,
+        "backbone_weight_decay": 0.0001
+      }
+    },
+    "scheduler": {
+      "type": "cosine",
+      "warmup_epochs": 1,
+      "cycle_epochs": 10,
+      "cycles": 1,
+      "lr_base": 5e-05,
+      "lr_max": 5e-05,
+      "lr_min": 1e-06,
+      "extra": {}
+    },
+    "checkpoint": {
+      "metric": "video_auc",
+      "aggregation": "macro",
+      "save_per_dataset": false,
+      "save_average": false,
+      "save_legacy": false,
+      "save_last": true,
+      "save_top_k": 1
+    },
+    "augmentations": {
+      "training": [
+        {
+          "name": "Resize",
+          "params": {
+            "height": 256,
+            "width": 256
+          }
+        },
+        {
+          "name": "HorizontalFlip",
+          "params": {
+            "p": 0.5
+          }
+        },
+        {
+          "name": "ColorJitter",
+          "params": {
+            "brightness": 0.1,
+            "contrast": 0.1,
+            "saturation": 0.1,
+            "hue": 0.05,
+            "p": 0.5
+          }
+        },
+        {
+          "name": "GaussianBlur",
+          "params": {
+            "blur_limit": [
+              3,
+              5
+            ],
+            "p": 0.3
+          }
+        },
+        {
+          "name": "CoarseDropout",
+          "params": {
+            "num_holes_range": [
+              1,
+              4
+            ],
+            "hole_height_range": [
+              1,
+              24
+            ],
+            "hole_width_range": [
+              1,
+              24
+            ],
+            "fill": 0,
+            "p": 0.3
+          }
+        },
+        {
+          "name": "Normalize",
+          "params": {
+            "mean": [
+              0.485,
+              0.456,
+              0.406
+            ],
+            "std": [
+              0.229,
+              0.224,
+              0.225
+            ]
+          }
+        },
+        {
+          "name": "ToTensorV2"
+        }
+      ],
+      "validation": [
+        {
+          "name": "Resize",
+          "params": {
+            "height": 256,
+            "width": 256
+          }
+        },
+        {
+          "name": "Normalize",
+          "params": {
+            "mean": [
+              0.485,
+              0.456,
+              0.406
+            ],
+            "std": [
+              0.229,
+              0.224,
+              0.225
+            ]
+          }
+        },
+        {
+          "name": "ToTensorV2"
+        }
+      ],
+      "testing": null
+    },
+    "auto_test": {
+      "enabled": false,
+      "checkpoint": "best_all",
+      "test_after_epoch": null,
+      "frame_num": null
+    },
+    "loss_type": "orthoflow_gtl",
+    "save_ckpt": true,
+    "save_feat": true,
+    "metric_scoring": "video_auc"
+  },
+  "parts_file": "xclip_32xc_s137.safetensors",
+  "parts_sha256": "54b0f5c3c4fdf6ae25fd473eaebdd16909277a2d49e42dd6a2d0c7140a41f674"
+}
