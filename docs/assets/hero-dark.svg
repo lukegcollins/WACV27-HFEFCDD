@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="880" height="220" viewBox="0 0 880 220" role="img" aria-labelledby="t d">
   <title id="t">Honest Fusion Evaluation</title>
-  <desc id="d">Honest fusion evaluation for cross-domain deepfake detection: under leave-one-family-out evaluation, routing and feature fusion do not beat global score fusion. Three chips: LADDER, the leakage ladder of routing gains; CALIBRATE, INV-B calibration over mean fusion; TAIL, fewer all-wrong videos.</desc>
+  <desc id="d">Honest fusion evaluation for cross-domain deepfake detection: under leave-one-family-out evaluation, neither the routers tested nor feature fusion beats global score fusion on family-macro AUC. Three chips: LADDER, the leakage ladder of routing gains; CALIBRATE, INV-B calibration over mean fusion; TAIL, fewer all-wrong videos.</desc>
   <rect width="880" height="220" fill="#09090B"/>
   <rect x="16.5" y="16.5" width="847" height="187" rx="10" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>
   <text x="44" y="78" font-family="'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif" font-size="34" font-weight="600" fill="#F4F4F5">Honest Fusion Evaluation</text>

@@ -2,6 +2,7 @@
 documents (README, MANIFEST, CHECKPOINTS) agree with the sidecars and the tree, and the repository text is clean."""
 
 import ast
+import csv
 import hashlib
 import io
 import json
@@ -17,6 +18,7 @@ from pathlib import Path
 
 import pytest
 
+import paperfix
 import reproduce
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -193,6 +195,39 @@ def test_the_readme_commands_are_among_the_runnable_ones():
         assert (ROOT / shlex.split(args)[0]).is_file(), args
 
 
+# commands that print paper values, and the fixture each prints: every fixture cell must appear in the output
+PRINTS = {
+    **{f"src/tables/main_tables.py table{i}": f"table{i}" for i in range(1, 5)},
+    **{f"src/tables/supp_tables.py S{i}": f"tableS{i}" for i in range(1, 7)},
+}
+INLINE_COMMAND = "src/tables/supp_tables.py inline"
+
+
+def check_printed_values(words: list[str], stdout: str) -> None:
+    """A command that prints paper values must print the fixture's values (read from the CSVs, not typed here)."""
+    command = " ".join(words)
+    text = stdout.replace("\u2212", "-")
+    if command in PRINTS:
+        tokens = set(re.split(r"[\s|]+", text))
+        for (row, col), value in paperfix.load(PRINTS[command]).items():
+            plain = value.replace("\u2212", "-")
+            assert plain in tokens or plain.lstrip("+") in tokens, f"{command}: {row} / {col}: paper {value}"
+    elif command == INLINE_COMMAND:
+        printed = {}
+        for line in text.splitlines():
+            parts = line.split("\t")
+            if len(parts) >= 3:
+                printed[(parts[0], parts[1])] = [float(x) for x in parts[2:]]
+        checked = 0
+        with open(paperfix.FIXTURES / "inline.csv", newline="", encoding="utf-8") as handle:
+            for r in csv.DictReader(handle):
+                key, value = (r["section"], r["claim"]), r["value"].replace("%", "").replace("\u2212", "-")
+                if key in printed and re.fullmatch(r"[+-]?\d+(\.\d+)?", value):
+                    checked += 1
+                    assert any(paperfix.agrees(value, x) for x in printed[key]), f"inline {key}: paper {value}"
+        assert checked > 100, checked
+
+
 @pytest.mark.parametrize("args,statuses", COMMANDS, ids=[a for a, _ in COMMANDS])
 def test_manifest_commands_run_from_root(args, statuses):
     """Run one command from the repository root with the figure-test environment; tracked files stay unchanged."""
@@ -209,6 +244,7 @@ def test_manifest_commands_run_from_root(args, statuses):
     before = _tracked_state()
     done = subprocess.run([sys.executable, *words], cwd=ROOT, env=env, capture_output=True, text=True, check=False)
     assert done.returncode == 0, f"{args}\n{done.stderr}"
+    check_printed_values(words, done.stdout)
     if before is not None:
         assert _tracked_state() == before, f"{args} changed tracked files"
 
@@ -282,15 +318,68 @@ def test_readme_models_and_data_and_status():
         assert needle in text, needle
 
 
-def test_readme_headline_numbers_come_from_the_fixtures():
-    """Each number of the headline table occurs in the fixtures (table3, table4, tableS2, tableS5 or inline)."""
-    fixtures = "\n".join(p.read_text(encoding="utf-8").replace("−", "-")
-                         for p in (ROOT / "src" / "fixtures" / "paper").glob("*.csv"))
+# README headline number -> (fixture, row, col) of a table, or (fixture "inline", section, claim)
+HEADLINE = {
+    "+0.36": ("table3", "gate \u2212 mean (routing)", "crossfit"),
+    "+0.16": ("table3", "gate \u2212 mean (routing)", "LODO"),
+    "-0.07": ("table3", "gate \u2212 mean (routing)", "LOFO"),
+    "+0.26": ("table3", "INV-B \u2212 mean (calibration)", "crossfit"),
+    "+0.29": ("table3", "INV-B \u2212 mean (calibration)", "LODO"),
+    "+0.27": ("table3", "INV-B \u2212 mean (calibration)", "LOFO"),
+    "0.5": ("inline", "main:noauc", "TOST equivalence margin (pp)"),
+    "0.002": ("inline", "main:noauc", "TOST p-value at margin 0.5"),
+    "0.39": ("inline", "main:noauc", "minimum detectable effect (pp)"),
+    "15.2%": ("inline", "main:tail", "all-wrong curve K=1"),
+    "7.1%": ("inline", "main:tail", "all-wrong curve K=2"),
+    "4.6%": ("inline", "main:tail", "all-wrong curve K=3"),
+    "2.3%": ("inline", "main:tail", "all-wrong curve K=4"),
+    "+4.2": ("table4", "worst-family AUC (INV-B\u2212best)", "LOFO (honest)"),
+    "+21.2": ("table4", "TPR@1% FPR (INV-B\u2212best)", "LOFO (honest)"),
+    "-2.0": ("table4", "AURC, selective risk (\u2212, better)", "LOFO (honest)"),
+    "+2.57": ("inline", "main:2x2", "probe minus INV-B under LOMO (pp)"),
+    "-0.11": ("tableS5", "LOFO gate\u2212mean", "11 families (no FF++)"),
+}
+
+
+def _fixture_value(fixture: str, row: str, col: str) -> str:
+    if fixture == "inline":
+        with open(paperfix.FIXTURES / "inline.csv", newline="", encoding="utf-8") as handle:
+            found = [r["value"] for r in csv.DictReader(handle) if (r["section"], r["claim"]) == (row, col)]
+        assert len(found) == 1, (row, col)
+        return found[0]
+    return paperfix.load(fixture)[(row, col)]
+
+
+def test_readme_headline_numbers_each_match_their_own_fixture_row():
     section = README.read_text(encoding="utf-8").split("## Headline results")[1].split("## Reproducing")[0]
     numbers = set(re.findall(r"[+-]?\d+\.\d+%?", section))
-    assert {"+0.36", "+0.16", "-0.07", "+0.26", "+0.29", "15.2%", "2.3%", "+4.2", "+21.2", "-2.0"} <= numbers
+    assert numbers <= set(HEADLINE), sorted(numbers - set(HEADLINE))
     for number in numbers:
-        assert number.lstrip("+") in fixtures.replace("+", ""), number
+        fixture, row, col = HEADLINE[number]
+        value = _fixture_value(fixture, row, col)
+        assert paperfix.agrees(value.replace("%", ""), float(number.replace("%", ""))) and \
+            paperfix.agrees(number.replace("%", ""), paperfix._to_float(value.replace("%", ""))), (number, value)
+
+
+TIE = re.compile(r"\b(ties?|tied|tying|equivalen\w*)\b", re.IGNORECASE)
+FEATURE_FUSION = re.compile(r"feature[- ]fusion|\bprobe\b", re.IGNORECASE)
+
+
+def tie_sentences(text: str) -> list[str]:
+    """Sentences that mention feature fusion or the probe and use tie or equivalence wording."""
+    flat = re.sub(r"\s+", " ", re.sub(r"<[^>]*>", " ", re.sub(r"`[^`]*`", " ", text)))
+    return [s for s in re.split(r"(?<=[.;:!?])\s+|\|", flat) if FEATURE_FUSION.search(s) and TIE.search(s)]
+
+
+def test_feature_fusion_is_never_described_as_a_tie_or_equivalent():
+    assert tie_sentences("Feature fusion ties INV-B at honest folds.")
+    assert tie_sentences("The probe is equivalent to INV-B.")
+    assert not tie_sentences("Gate against mean fusion is statistically equivalent within a 0.5 pp margin.")
+    docs = READER_DOCS + [ROOT / "docs" / "assets" / "hero-light.svg", ROOT / "docs" / "assets" / "hero-dark.svg"]
+    for path in docs:
+        for sentence in tie_sentences(path.read_text(encoding="utf-8")):
+            # the documents may say what the paper does not do ("not called a tie", "never called a tie")
+            assert re.search(r"\b(not|never|no)\b", sentence, re.IGNORECASE), (path.name, sentence)
 
 
 def test_hero_images_carry_the_three_chips():
@@ -334,7 +423,7 @@ def _docstring_lines(tree: ast.AST) -> set[int]:
 
 def test_vendored_comments_and_docstrings_have_no_em_dash():
     """Only string literals that are written into an output may carry U+2014 in the three edited modules."""
-    dash = "—"
+    dash = chr(0x2014)
     for name in ("run_operating_points.py", "run_operating_points_k5.py", "make_frames64_3seed_verdict.py"):
         source = (ROOT / "src" / "routing" / name).read_text(encoding="utf-8")
         doc_lines = _docstring_lines(ast.parse(source))
@@ -361,7 +450,7 @@ EM_DASH_ALLOWED = {
 
 
 def test_no_em_dash_outside_the_allow_list():
-    dash = "—"
+    dash = chr(0x2014)
     bad = []
     for path in _tracked_files():
         rel = path.relative_to(ROOT).as_posix()

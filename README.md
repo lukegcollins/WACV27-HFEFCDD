@@ -2,12 +2,12 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-dark.svg">
-  <img alt="Honest fusion evaluation: under leave-one-family-out evaluation, routing and feature fusion do not beat global score fusion. The leakage ladder takes the routing gain from +0.36 to +0.16 to -0.07 pp, INV-B calibration beats mean fusion by +0.26 to +0.29 pp, and the all-wrong rate falls from 15.2% to 2.3% as experts are added." src="docs/assets/hero-light.svg">
+  <img alt="Honest fusion evaluation: under leave-one-family-out evaluation, neither the routers tested nor feature fusion beats global score fusion on family-macro AUC. The leakage ladder takes the routing gain from +0.36 to +0.16 to -0.07 pp, INV-B calibration beats mean fusion by +0.26 to +0.29 pp, and the all-wrong rate falls from 15.2% to 2.3% as experts are added." src="docs/assets/hero-light.svg">
 </picture>
 
 This repository holds the tables, figures, evidence and released model parts behind *Honest Fusion Evaluation for Cross-Domain Deepfake Detection: Leakage Audits and Tail Robustness*, by Luke Collins, Chang-Tsun Li and Duc Thanh Nguyen (Deakin University).
 
-The paper asks how to combine frozen foundation-model experts for cross-domain video deepfake detection: calibrated score averaging, a per-video router that picks one expert, or a learned head over concatenated features. On a 22-dataset testbed with four experts (DINOv3, V-JEPA 2.1, FREQ-DCT and FSFM) and three seeds, it finds that the reported gains of routing and feature fusion over global score fusion are largely artefacts of how cross-domain performance is measured. Holding out one dataset leaks sibling datasets that share identities and reals, which over-credits routing. Holding out one manipulation keeps that dataset's reals in training, which over-credits feature fusion. Under honest leave-one-family-out (LOFO) evaluation, neither beats global score fusion. What survives is calibration, and a gain in the tail: fusion lowers the rate at which every expert is wrong, and lifts worst-family AUC and TPR at 1% FPR.
+The paper asks how to combine frozen foundation-model experts for cross-domain video deepfake detection: calibrated score averaging, a per-video router that picks one expert, or a learned head over concatenated features. On a 22-dataset testbed with four experts (DINOv3, V-JEPA 2.1, FREQ-DCT and FSFM) and three seeds, it finds that the reported gains of routing and feature fusion over global score fusion are largely artefacts of how cross-domain performance is measured. Holding out one dataset leaks sibling datasets that share identities and reals, which over-credits routing. Holding out one manipulation keeps that dataset's reals in training, which over-credits feature fusion. Under honest leave-one-family-out (LOFO) evaluation, neither the routers tested nor feature fusion beats global score fusion on family-macro AUC. What survives is calibration, and a gain in the tail: fusion lowers the rate at which every expert is wrong, and lifts worst-family AUC and TPR at 1% FPR.
 
 ## What is here
 
@@ -42,7 +42,7 @@ Requirements: Python 3.12 and [uv](https://docs.astral.sh/uv/). The figure scrip
 
 ## Headline results
 
-All values are percentage points, honest LOFO over twelve held-out units, three seeds, as in the paper. A star in the paper marks a paired family-cluster bootstrap interval that excludes zero.
+All values are percentage points over twelve held-out units and three seeds, as in the paper, and are honest LOFO unless a protocol is named. A star in the paper marks a paired family-cluster bootstrap interval that excludes zero.
 
 | Claim | Value | Where |
 |---|---|---|
