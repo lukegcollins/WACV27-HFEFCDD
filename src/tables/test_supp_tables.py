@@ -223,7 +223,8 @@ def test_output_claims_agree_with_the_shipped_outputs():
         section, claim, *values = line.split("\t")
         evaluated[(section, claim)] = [float(v) for v in values]
     printed = {(r["section"], r["claim"]): r["value"] for r in read_csv("inline.csv")}
-    outputs = [(r["section"], r["claim"]) for r in read_csv("inline_sources.csv") if r["kind"] in ("output", "recorded")]
+    outputs = [(r["section"], r["claim"]) for r in read_csv("inline_sources.csv")
+               if r["kind"] in ("output", "recorded")]
     assert sorted(evaluated) == sorted(outputs)
     failures = []
     for key in outputs:
