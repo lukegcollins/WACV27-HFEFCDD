@@ -10,7 +10,7 @@ Usage:
   python -m routing.feature_probe_summary \
     --probe-dirs results/probe/feature_probe_dfdm_alias/s42 results/probe/feature_probe_dfdm_alias/s137 \
                  results/probe/feature_probe_dfdm_alias/s1729 \
-    --out results/probe/feature_probe_dfdm_alias/multiseed
+    --out output/feature_probe_dfdm_alias/multiseed
 """
 from __future__ import annotations
 

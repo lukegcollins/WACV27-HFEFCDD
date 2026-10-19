@@ -27,7 +27,7 @@ Usage:
   python -m routing.run_feature_probe \
     --features-root results/features \
     --experts dinov3--32FA_s42 vjepa--32FC_s42 freq--32FA_s42 \
-    --out results/probe/feature_probe_dfdm_alias
+    --out output/feature_probe_dfdm_alias
 """
 from __future__ import annotations
 

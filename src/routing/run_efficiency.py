@@ -1,4 +1,4 @@
-"""Efficiency / compute characterization of the WACV'27 fusion system (round-2 supplement).
+"""Efficiency / compute characterization of the WACV'27 fusion system.
 
 Measures, per frozen expert (DINOv3, V-JEPA 2.1, FREQ-DCT, FSFM, X-CLIP), the
 cost of scoring ONE VIDEO exactly the way `src/cli/test.py` scores it:
@@ -31,7 +31,7 @@ model cannot poison the others; failures are recorded honestly in the output.
 
 Usage (from repo root):
     python -m routing.run_efficiency \
-        --out results/efficiency
+        --out output/efficiency
 
     # single expert, JSON to stdout-adjacent file (used internally by the driver):
     ... -m routing.run_efficiency --only dinov3 --emit-json /tmp/dinov3.json

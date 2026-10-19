@@ -3,7 +3,7 @@
 The paper's realizability argument and the winner-predictability ceiling sit in
 tension: the per-video oracle winner is HIGHLY predictable out-of-family
 (run_winner_ceiling: q_ceiling≈0.86), yet the realized soft gate has q≈0.54 and
-loses. Reviewer-3 attacks exactly here. This tool closes it empirically: train the
+loses. This tool closes it empirically: train the
 STRONGEST winner-predictor we can, ROUTE HARD to its prediction under
 leave-one-FAMILY-out, and measure the routed macro/micro AUC. If -- despite the high
 q -- routed-hard still does NOT beat the calibrated global combiner (invb), the

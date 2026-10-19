@@ -37,7 +37,7 @@ Usage:
   PYTHONPATH=src python -m routing.run_equivalence \
     --scores-root   results/scores \
     --analysis-root results/analysis \
-    --out           results/analysis/equivalence_dfdm_alias_featprobe
+    --out           output/equivalence_dfdm_alias_featprobe
 """
 from __future__ import annotations
 

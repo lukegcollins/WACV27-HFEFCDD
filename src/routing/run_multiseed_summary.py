@@ -4,8 +4,8 @@ Each training seed retrains three experts (dinov3, vjepa, freq); FSFM is FROZEN,
 its single scoring (``fsfm--32FA_s<fsfm_seed>``) is reused for every seed. Per
 seed × K(2,3,4) × protocol(crossfit,lodo) we compute -- with the SAME calibrated
 soft-gate / mean-fusion / oracle primitives as ``run_diversity_curve`` plus the
-``run_tier1_theorem`` proper-scoring rules -- the metrics the reviewers asked for
-error bars on, then report **mean ± std across seeds**:
+``run_tier1_theorem`` proper-scoring rules -- the headline metrics, then report
+**mean ± std across seeds**:
 
   - gate_soft / mean_fusion macro video-AUC and the paired gate−mf delta  (the AUC tie)
   - gate_soft / mean_fusion Brier + log-loss, and Brier reduction %        (the P1 win)

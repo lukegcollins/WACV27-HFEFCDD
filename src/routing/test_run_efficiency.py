@@ -59,7 +59,8 @@ def test_expert_config_paths_exist():
     from routing.run_efficiency import REPO_ROOT
 
     if not (REPO_ROOT / "configs").is_dir():
-        pytest.skip("scoring configs belong to the Workbench and are not part of this repository")
+        pytest.skip("needs the Workbench's configs/ directory (the expert scoring configs), which this repository does "
+                    "not include")
     for rel in EXPERTS.values():
         assert (REPO_ROOT / rel).exists(), rel
 

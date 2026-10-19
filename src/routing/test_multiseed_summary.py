@@ -1,8 +1,7 @@
 """Tests for the cross-seed routing summary (run_multiseed_summary).
 
-The aggregator answers the reviewers' "stats rigor" demand: seed-variance error
-bars on the headline routing metrics. Two pieces carry real correctness risk and
-are unit-tested here:
+The aggregator gives seed-variance error bars on the headline routing metrics.
+Two pieces carry real correctness risk and are unit-tested here:
 
   * ``expert_dirs_for_seed`` -- the retrained experts (dinov3, vjepa, freq) vary by
     training seed, but FSFM is FROZEN so its single scoring is reused for EVERY

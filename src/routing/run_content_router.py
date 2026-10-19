@@ -1,7 +1,7 @@
-"""Content-aware routing network (WACV'27 round-2, Reviewer Mb3k W1).
+"""Content-aware routing network.
 
-The paper's negative routing result uses a SCORE-derived per-video gate; the
-reviewer objects that a router conditioned on video CONTENT might escape it.
+The paper's negative routing result uses a SCORE-derived per-video gate; a
+router conditioned on video CONTENT might escape it.
 The corner theorem says it cannot: any router whose OUTPUT is a convex mixture
 of the calibrated expert scores is capped by the best corner ON EACH FAMILY,
 REGARDLESS of what the gate reads. This tool instantiates that router and
@@ -43,7 +43,7 @@ Usage:
   python -m routing.run_content_router \
     --scores-root results/scores \
     --gate-features results/scores/xclip--32XC_s42 \
-    --out results/analysis/content_router
+    --out output/content_router
 """
 from __future__ import annotations
 

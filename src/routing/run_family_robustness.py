@@ -1,6 +1,6 @@
 """Robustness of the honest-LOFO verdict to alternative dataset-family definitions.
 
-Reviewer/supervisor ask: does the LOFO conclusion -- no realizable router beats global
+The question: does the LOFO conclusion -- no realizable router beats global
 fusion (gate-mean ~ 0, n.s.) and the only protocol-stable combiner gain is calibration
 (invB-mean ~ +0.24pp, sig) -- depend on HOW datasets are grouped into the
 leave-one-FAMILY-out held-out units?
@@ -17,7 +17,7 @@ the debatable boundaries in BOTH directions:
                             The one external borderline case; the paper keeps it a
                             singleton, which is the *leakier* choice.
   * ``split_dfdc_ds``    -- FINER: treat DFDC/DFDCP and DSv1/DSv2 as four singletons,
-                            in case a reviewer disputes those two within-series merges
+                            in case those two within-series merges are disputed
                             (15 units). CDF stays merged (the Celeb-DF versions share
                             the same celebrities -- indisputable siblings).
 
@@ -32,7 +32,7 @@ Usage:
   python -m routing.run_family_robustness \
     --scores-root results/scores \
     --baseline-json results/analysis/operating_points_dfdm_alias/operating_points.json \
-    --out results/analysis/family_robustness_dfdm_alias
+    --out output/family_robustness_dfdm_alias
 """
 from __future__ import annotations
 

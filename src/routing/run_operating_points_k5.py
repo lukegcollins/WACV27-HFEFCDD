@@ -20,7 +20,7 @@ Usage (CPU-only):
   python -m routing.run_operating_points_k5 \
     --scores-root results/scores \
     --protocols lofo crossfit \
-    --out results/analysis/operating_points_k5_dfdm_alias
+    --out output/operating_points_k5_dfdm_alias
 """
 from __future__ import annotations
 

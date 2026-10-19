@@ -1,6 +1,6 @@
 """Tests for Tier-0 statistical-rigor helpers (cluster-bootstrap CIs, paired
 deltas, micro-AUC). Cluster = dataset: macro-AUC is a mean over per-dataset AUCs,
-so the dataset is the resampling unit reviewers care about.
+so the dataset is the resampling unit.
 """
 import numpy as np
 import pytest

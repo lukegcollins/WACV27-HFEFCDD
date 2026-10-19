@@ -1,7 +1,7 @@
-"""Tail-robustness under alternative family definitions (WACV'27 R2, Reviewer qf9B W2).
+"""Tail-robustness under alternative family definitions.
 
 The supplementary already shows the macro-AUC verdict is stable to the dataset->family
-map (``run_family_robustness``, Table S-supp:familyrobust). The reviewer asks whether
+map (``run_family_robustness``, Table S-supp:familyrobust). The question here is whether
 the TAIL-robustness conclusions (Sec. tail) also survive the grouping choice. This
 script re-runs the exact honest-LOFO tail pipeline of ``run_tail_robustness`` -- the
 all-wrong diversity curve K=1..K and the invb-vs-best-single fusion legs (worst-family
@@ -25,7 +25,7 @@ trusted; ``--no-check`` skips. CPU-only.
 Usage:
   python -m routing.run_tail_family_robustness \
     --scores-root results/scores \
-    --out results/analysis/family_robustness_tail
+    --out output/family_robustness_tail
 """
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""3-seed 64-frame ('64F') frame-count-robustness verdict (WACV FuseDontRoute, round 2).
+"""3-seed 64-frame ('64F') frame-count-robustness verdict (WACV FuseDontRoute).
 
 Prereg: results/evidence/PREREG_2026-09-23_64f_seeds.md
 Driver: publication/WACV2027_FuseDontRoute/revision/run_64f_seeds.sh

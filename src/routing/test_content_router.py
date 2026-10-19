@@ -1,4 +1,4 @@
-"""Tests for run_content_router -- the WACV'27 round-2 content-aware router
+"""Tests for run_content_router -- the content-aware router
 (gate input = frozen X-CLIP per-video content embedding; output = soft weights
 over the K=4 calibrated expert scores).
 

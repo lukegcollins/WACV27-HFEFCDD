@@ -286,9 +286,9 @@ def _agg(vals):
             "values": [float(v) for v in a]}
 
 
-# robustness companion to the family-macro `rank` block -- addresses the reviewer asks
-# for (i) a video-weighted (micro) average, (ii) paired significance instead of "k/3
-# seeds", and (iii) tabulated AURC. Pure: operates on already-computed OOF scores.
+# robustness companion to the family-macro `rank` block: (i) a video-weighted (micro)
+# average, (ii) paired significance instead of "k/3 seeds", and (iii) tabulated AURC.
+# Pure: operates on already-computed OOF scores.
 CI_PAIRS = [("stack_minus_mean", "stack", "mean"),
             ("invb_minus_mean", "invb", "mean"),
             ("gate_minus_mean", "gate", "mean")]
