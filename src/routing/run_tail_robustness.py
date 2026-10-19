@@ -193,7 +193,7 @@ def main() -> int:
                     help="drop every video of this family (as given by family_of) from the pool "
                          "before any fold is built; repeatable; default none")
     ap.add_argument("--out", type=Path,
-                    default=_REPO / "results" / "analysis" / "tail_dfdm_alias")
+                    default=_REPO / "output" / "tail_dfdm_alias")
     a = ap.parse_args()
     res = {"by_protocol": {}, "seeds": a.seeds}
     for proto in a.protocols:

@@ -336,7 +336,7 @@ def main() -> None:
         print(payload)
         return
 
-    out_dir = args.out or (REPO_ROOT / "results" / "efficiency")
+    out_dir = args.out or (REPO_ROOT / "output" / "efficiency")
     out_dir.mkdir(parents=True, exist_ok=True)
     tmp_dir = out_dir / "_per_expert"
     tmp_dir.mkdir(exist_ok=True)

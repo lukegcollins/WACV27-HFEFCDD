@@ -389,7 +389,7 @@ def main() -> int:
     ap.add_argument("--n-boot", type=int, default=2000)
     ap.add_argument("--gbm-cap", type=int, default=12000,
                     help="max train rows per fold for the GBM router (uniform subsample, seeded)")
-    ap.add_argument("--out", type=Path, default=base / "analysis" / "content_router")
+    ap.add_argument("--out", type=Path, default=_REPO / "output" / "content_router")
     a = ap.parse_args()
 
     check_family_alias()

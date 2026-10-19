@@ -148,7 +148,7 @@ def main(argv=None) -> int:
     ap.add_argument("--seeds", nargs="+", type=int, default=[42, 137, 1729])
     ap.add_argument("--fsfm-seed", type=int, default=42)
     ap.add_argument("--out", type=Path,
-                    default=_REPO / "results" / "analysis" / "perfamily_dfdm_alias")
+                    default=_REPO / "output" / "perfamily_dfdm_alias")
     a = ap.parse_args(argv)
 
     per_seed = []

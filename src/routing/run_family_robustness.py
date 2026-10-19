@@ -160,7 +160,7 @@ def main() -> int:
                     default=_REPO / "results" / "analysis" / "operating_points_dfdm_alias" / "operating_points.json")
     ap.add_argument("--no-check", action="store_true", help="skip the baseline-reproduction guard")
     ap.add_argument("--out", type=Path,
-                    default=_REPO / "results" / "analysis" / "family_robustness_dfdm_alias")
+                    default=_REPO / "output" / "family_robustness_dfdm_alias")
     a = ap.parse_args()
 
     groupings = {}

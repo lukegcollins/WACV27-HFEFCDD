@@ -28,14 +28,21 @@ Tests copied beside the code: `test_calibration`, `test_content_router`, `test_e
    imported from `src/`).
 2. Module-docstring usage lines: `tools.routing` became `routing`, and the Workbench paths became `results/scores`,
    `results/analysis/...`, `results/probe/...`.
-3. Default input and output paths now resolve from `Path(__file__).resolve().parents[2]` (the repository root):
-   scores to `results/scores`; outputs to the shipped directories under `results/analysis` (`operating_points_dfdm_alias`,
-   `tail_dfdm_alias`, `multiseed`, `perfamily_dfdm_alias`, `family_robustness_dfdm_alias`, `family_robustness_tail`,
-   `tier1_theorem_k4`, `content_router`), `results/probe/feature_probe_dfdm_alias`, and `results/efficiency`. Features
-   default to `results/features` (not shipped).
+3. Default paths resolve from `Path(__file__).resolve().parents[2]` (the repository root).
+   Inputs (read-only) point at shipped files: scores at `results/scores`; `--baseline-json`/`--in` at
+   `results/analysis/operating_points_dfdm_alias/operating_points.json`; `--tail-json` at
+   `results/analysis/tail_dfdm_alias/tail_robustness.json`. Features default to `results/features` (not shipped).
+   Default outputs go to `output/<directory name>` (git-ignored), never into `results/`, so a run without `--out`
+   cannot overwrite archived evidence: `output/operating_points_dfdm_alias`, `output/tail_dfdm_alias`,
+   `output/multiseed`, `output/perfamily_dfdm_alias`, `output/family_robustness_dfdm_alias`,
+   `output/family_robustness_tail`, `output/tier1_theorem_k4`, `output/content_router`,
+   `output/feature_probe_dfdm_alias`, `output/efficiency`. `test_repo_wiring.py` pins this.
 4. `run_efficiency.py`: the self-relaunch module name `tools.routing.run_efficiency` became `routing.run_efficiency`.
 5. `test_run_efficiency.py::test_expert_config_paths_exist` skips when the Workbench `configs/` directory is absent.
-6. Two strings that are written into archived outputs (the `Repro:` line of `run_content_router` and the command block
+6. Note for README/MANIFEST: two strings written into regenerated markdown still name Workbench paths and the
+   `tools.routing` module: the `Repro:` line of `run_content_router` and the command block of
+   `run_tail_family_robustness`. They are kept verbatim so regenerated files equal the archived ones; they are not
+   commands to run from this repository. In detail, these two strings (the `Repro:` line of `run_content_router` and the command block
    of `run_tail_family_robustness`) keep their Workbench text, so regenerated markdown equals the archived markdown.
    `test_tail_family_robustness` asserts the latter.
 7. `run_efficiency` imports `src.configs` and `src.lightning` (Workbench model code) inside GPU-only functions. They are

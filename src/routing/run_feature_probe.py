@@ -357,7 +357,7 @@ def main() -> int:
     ap.add_argument("--n-boot", type=int, default=2000)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--out", type=Path,
-                    default=_REPO / "results" / "probe" / "feature_probe_dfdm_alias")
+                    default=_REPO / "output" / "feature_probe_dfdm_alias")
     a = ap.parse_args()
 
     feats = {}

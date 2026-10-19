@@ -294,7 +294,7 @@ def main() -> int:
                     help="committed tail artifact the guard reproduces (13-unit grouping)")
     ap.add_argument("--no-check", action="store_true", help="skip the baseline-reproduction guard")
     ap.add_argument("--out", type=Path,
-                    default=_REPO / "results" / "analysis" / "family_robustness_tail")
+                    default=_REPO / "output" / "family_robustness_tail")
     a = ap.parse_args()
 
     dfs = [load_seed(a.scores_root, s, a.fsfm_seed, list(a.experts)) for s in a.seeds]

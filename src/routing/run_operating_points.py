@@ -337,7 +337,7 @@ def main() -> int:
                     help="drop every video of this family (as given by family_of) from the pool "
                          "before any fold is built; repeatable; default none")
     ap.add_argument("--out", type=Path,
-                    default=_REPO / "results" / "analysis" / "operating_points_dfdm_alias")
+                    default=_REPO / "output" / "operating_points_dfdm_alias")
     a = ap.parse_args()
     pred_cols = [f"p_{n}" for n in CANON]
 

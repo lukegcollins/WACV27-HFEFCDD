@@ -35,3 +35,41 @@ def test_family_map_has_dfdm_alias():
 def test_exclude_family_flag_present(module):
     src = (Path(__file__).resolve().parent / f"{module}.py").read_text()
     assert '"--exclude-family"' in src
+
+
+class _Captured(Exception):
+    pass
+
+
+@pytest.mark.parametrize(
+    "module",
+    [
+        "run_operating_points", "run_tail_robustness", "run_multiseed_summary", "make_perfamily_table",
+        "run_family_robustness", "run_tail_family_robustness", "run_tier1_theorem", "run_content_router",
+        "run_feature_probe",
+    ],
+)
+def test_default_output_is_not_the_shipped_tree(module, monkeypatch):
+    import argparse
+    import importlib
+    import sys
+
+    seen = {}
+
+    def grab(self, *a, **k):
+        seen["out"] = next(x.default for x in self._actions if "--out" in x.option_strings)
+        raise _Captured
+
+    monkeypatch.setattr(argparse.ArgumentParser, "parse_args", grab)
+    monkeypatch.setattr(sys, "argv", [module])
+    mod = importlib.import_module(f"routing.{module}")
+    with pytest.raises(_Captured):
+        mod.main()
+    out = Path(seen["out"]).resolve()
+    assert out.is_relative_to(REPO / "output"), out
+    assert not out.is_relative_to(REPO / "results"), out
+
+
+def test_efficiency_fallback_output_is_not_the_shipped_tree():
+    src = (Path(__file__).resolve().parent / "run_efficiency.py").read_text()
+    assert 'args.out or (REPO_ROOT / "output" / "efficiency")' in src

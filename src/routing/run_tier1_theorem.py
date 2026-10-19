@@ -27,7 +27,7 @@ _REPO = Path(__file__).resolve().parents[2]
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--scores-root", default=str(_REPO / "results" / "scores"))
-    ap.add_argument("--out", type=Path, default=_REPO / "results" / "analysis" / "tier1_theorem_k4")
+    ap.add_argument("--out", type=Path, default=_REPO / "output" / "tier1_theorem_k4")
     ap.add_argument("--seed", type=int, default=42)
     a = ap.parse_args()
     root = Path(a.scores_root)

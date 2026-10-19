@@ -129,7 +129,7 @@ def main() -> int:
     ap.add_argument("--scores-root", default=str(_REPO / "results" / "scores"))
     ap.add_argument("--seeds", nargs="+", type=int, default=[42, 137, 1729])
     ap.add_argument("--fsfm-seed", type=int, default=42)
-    ap.add_argument("--out", type=Path, default=_REPO / "results" / "analysis" / "multiseed")
+    ap.add_argument("--out", type=Path, default=_REPO / "output" / "multiseed")
     ap.add_argument("--n-boot", type=int, default=2000)
     ap.add_argument("--experts", nargs="+", default=list(CANON),
                     help="canonical-order expert set (default: the 4 canonical experts). "
