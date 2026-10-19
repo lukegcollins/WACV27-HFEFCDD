@@ -3,7 +3,7 @@
 Evidence behind the paper's tables, figures and inline numbers. Everything here is copied byte for byte from the Workbench archive of the camera-ready paper (`publication/WACV2027_FuseDontRoute`, Workbench commit 5c3c71f6), except the `SOURCE.txt` files, which were written for this repository.
 
 - `scores/`: per-video scores, one tree per expert, frame setting and seed (`<expert>--<frames><variant>_s<seed>`); each holds `per_dataset/<dataset>/{videos.csv,metrics.json}` and a `SOURCE.txt` naming the checkpoint that produced it.
-  - 23 trees: dinov3 32FA, vjepa 32FC and freq 32FA at seeds 42, 137 and 1729; fsfm 32FA at seed 42 (the FSFM expert is frozen, so one scoring serves all seeds); xclip 32XC at seeds 42, 137 and 1729 (the five-expert extension and the content router); dinov3 64FA, vjepa 64FC and freq 64FA at the three seeds (the 64-frame check).
+  - 22 trees: dinov3 32FA, vjepa 32FC and freq 32FA at seeds 42, 137 and 1729; fsfm 32FA at seed 42 (the FSFM expert is frozen, so one scoring serves all seeds); xclip 32XC at seeds 42, 137 and 1729 (the five-expert extension and the content router); dinov3 64FA, vjepa 64FC and freq 64FA at the three seeds (the 64-frame check).
   - Excluded: the stale FSFM scoring, `scores_fftrain`, test logs, status files and the X-CLIP seed-42 feature arrays.
 - `analysis/`: the camera-ready (twelve-unit, DFDM grouped with Celeb-DF) outputs of the released analysis scripts, with run logs dropped.
   - `operating_points_dfdm_alias`, `leakage_table_dfdm_alias`, `tail_dfdm_alias`, `perfamily_dfdm_alias`: the main-paper tables and tail figures and the supplementary operating-point tables.

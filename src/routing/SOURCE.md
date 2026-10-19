@@ -42,8 +42,7 @@ Tests copied beside the code: `test_calibration`, `test_content_router`, `test_e
 6. Note for README/MANIFEST: two strings written into regenerated markdown still name Workbench paths and the
    `tools.routing` module: the `Repro:` line of `run_content_router` and the command block of
    `run_tail_family_robustness`. They are kept verbatim so regenerated files equal the archived ones; they are not
-   commands to run from this repository. In detail, these two strings (the `Repro:` line of `run_content_router` and the command block
-   of `run_tail_family_robustness`) keep their Workbench text, so regenerated markdown equals the archived markdown.
+   commands to run from this repository.
    `test_tail_family_robustness` asserts the latter.
 7. `run_efficiency` imports `src.configs` and `src.lightning` (Workbench model code) inside GPU-only functions. They are
    not vendored; that path needs the Workbench.
@@ -82,3 +81,11 @@ Edits:
   robustness numbers.
 - 64-frame three-seed verdict: `a8555d9a` (2026-09-24); pre-registration `7e326a7d`/`8f4d26b1`.
 - Camera-ready text: `5c3c71f6`.
+
+## Comment-only edit (Task 10)
+
+U+2014 (em dash) was replaced by ASCII punctuation in comments and docstrings of `run_operating_points.py` (two comment
+lines), `run_operating_points_k5.py` (the module docstring) and `make_frames64_3seed_verdict.py` (the module docstring).
+No code and no string literal changed. The two string literals of `make_frames64_3seed_verdict.py` that write U+2014 into
+`FRAMES64_3SEED_VERDICT.md` are kept, so the shipped evidence still matches byte for byte; `uv run python src/reproduce.py
+--only frames64_3seed_verdict` confirms it.

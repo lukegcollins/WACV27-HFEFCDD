@@ -8,7 +8,7 @@ re-score reproduces the pattern, honest-fold cells null, manipulation-fold cell 
 from s42 only (results/evidence/FRAMES64_VERDICT.md). This extends the SAME statistic to s137/s1729.
 
 Readouts per seed s, expert trio dinov3--64FA / vjepa--64FC / freq--64FA, probe C=0.003,
-n-boot 1000, 12-unit (DFDM->CDF) grouping — probe−invb family-macro delta + paired
+n-boot 1000, 12-unit (DFDM->CDF) grouping - probe−invb family-macro delta + paired
 family-cluster bootstrap CI:
   R1 PAPER PATTERN (primary): lofo n.s. AND audit n.s. AND lomo significant (and > 0).
   R2 TWIN MATCH (secondary, = make_frames64_verdict.py's rule): per cell, 64F vs the 32F
@@ -18,7 +18,7 @@ family-cluster bootstrap CI:
 
 ANCHOR (hard, before any new cell is read): the three s42 64F cells re-fit on THIS host from
 the s42 64F features equal the archived frames64/probe_k_64f_<cell>_s42
-JSONs — byte-identical (strong) or |Δ| < 1e-6 on delta/lo/hi and macro AUCs (weak, reported).
+JSONs - byte-identical (strong) or |Δ| < 1e-6 on delta/lo/hi and macro AUCs (weak, reported).
 
 Exit: 0 done | 2 blocked (cells missing) | 3 anchor failure.
 """

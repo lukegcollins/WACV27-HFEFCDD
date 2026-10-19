@@ -48,7 +48,7 @@ FAMILY = {**{f"FF-{m}-C23": "FFpp" for m in ("ORIGINAL", "DF", "F2F", "FS", "FSH
           **{f"CDFv{i}": "CDF" for i in (1, 2, 3)},
           "DFDC": "DFDC", "DFDCP": "DFDC", "DSv1": "DS", "DSv2": "DS",
           # audit 2026-07-10: DFDM's pristine reals are verbatim Celeb-DF reals
-          # (48/178 shared with CDFv2 AND CDFv3, 2 with CDFv1, by video_id) — it was
+          # (48/178 shared with CDFv2 AND CDFv3, 2 with CDFv1, by video_id) - it was
           # NOT a leak-free singleton. Alias into CDF so LOFO holds them out together.
           # Artifacts generated before this date used the old grouping (DFDM singleton).
           "DFDM-C23": "CDF", "DFDM": "CDF",
@@ -62,7 +62,7 @@ FAMILY = {**{f"FF-{m}-C23": "FFpp" for m in ("ORIGINAL", "DF", "F2F", "FS", "FSH
           #
           # It maps to its OWN family, and here is the disclosure that entitles
           # it to: after the pre-registered exclusion of the 93 VoxCeleb2
-          # speakers it shares with FakeAVCeleb (6.23% of 1,492 — see
+          # speakers it shares with FakeAVCeleb (6.23% of 1,492 - see
           # configs/datasets/manifests/rgb/AV-Deepfake1M++/
           # excluded_identities_favc_overlap.json) the panel is IDENTITY-disjoint
           # from the studied suite. It is NOT corpus-disjoint: VoxCeleb2 and its

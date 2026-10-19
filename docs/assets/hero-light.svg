@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="220" viewBox="0 0 880 220" role="img" aria-labelledby="t d">
+  <title id="t">Honest Fusion Evaluation</title>
+  <desc id="d">Honest fusion evaluation for cross-domain deepfake detection: under leave-one-family-out evaluation, routing and feature fusion do not beat global score fusion. Three chips: LADDER, the leakage ladder of routing gains; CALIBRATE, INV-B calibration over mean fusion; TAIL, fewer all-wrong videos.</desc>
+  <rect width="880" height="220" fill="#FAFAFA"/>
+  <rect x="16.5" y="16.5" width="847" height="187" rx="10" fill="none" stroke="rgba(9,9,11,0.08)" stroke-width="1"/>
+  <text x="44" y="78" font-family="'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif" font-size="34" font-weight="600" fill="#09090B">Honest Fusion Evaluation</text>
+  <text x="44" y="108" font-family="'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif" font-size="16" fill="#52525B">Leakage audits and tail behaviour when fusing frozen experts across deepfake domains</text>
+  <rect x="44" y="150" width="196" height="30" rx="6" fill="none" stroke="rgba(9,9,11,0.08)" stroke-width="1"/>
+  <text x="56" y="170" font-family="'IBM Plex Mono', 'JetBrains Mono', ui-monospace, monospace" font-size="13" fill="#09090B" xml:space="preserve"><tspan font-weight="600">LADDER</tspan><tspan fill="#52525B">  leakage ladder</tspan></text>
+  <rect x="252" y="150" width="227" height="30" rx="6" fill="none" stroke="rgba(9,9,11,0.08)" stroke-width="1"/>
+  <text x="264" y="170" font-family="'IBM Plex Mono', 'JetBrains Mono', ui-monospace, monospace" font-size="13" fill="#09090B" xml:space="preserve"><tspan font-weight="600">CALIBRATE</tspan><tspan fill="#52525B">  INV-B over mean</tspan></text>
+  <rect x="491" y="150" width="242" height="30" rx="6" fill="none" stroke="rgba(9,9,11,0.08)" stroke-width="1"/>
+  <text x="503" y="170" font-family="'IBM Plex Mono', 'JetBrains Mono', ui-monospace, monospace" font-size="13" fill="#09090B" xml:space="preserve"><tspan font-weight="600">TAIL</tspan><tspan fill="#52525B">  fewer all-wrong videos</tspan></text>
+</svg>
