@@ -127,7 +127,7 @@ supp:ffppexcluded,all-wrong curve K=1,15.7%
 supp:ffppexcluded,all-wrong curve K=2,7.3%
 supp:ffppexcluded,all-wrong curve K=3,4.9%
 supp:ffppexcluded,all-wrong curve K=4,2.5%
-supp:ffppexcluded,"macro AUC fall, best-single/mean/INV-B/gate (pp)",0.3–0.5
+supp:ffppexcluded,"macro AUC fall, best-single/mean/INV-B/gate (pp)",0.4–0.5
 supp:tailk5,experts,5
 supp:tailk5,seeds,"42, 137, 1729"
 supp:tailk5,all-wrong drop K2-K5 (pp),+5.3

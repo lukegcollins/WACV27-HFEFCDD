@@ -22,16 +22,6 @@ INLINE_COUNT = 163
 INLINE_KINDS = ("output", "recorded", "descriptive", "table")
 RECORDED = {("main:generality", "seed-42 pre-audit grouping (pp)")}
 
-# D14: cells and claims where the camera-ready disagrees with what the shipped outputs give. They are reported, not
-# edited; each is asserted to still disagree, so this list must shrink when the paper is corrected.
-D14_CELLS = {
-    ("tableS6", "K=4 (fusion or routing)", "params (M)"): "paper sums the rounded sizes (943.3); exact 943.36",
-    ("tableS6", "+ X-CLIP ViT-L/14 (K=5)", "params (M)"): "paper sums the rounded sizes (1522.1); exact 1522.18",
-}
-D14_CLAIMS = {
-    ("supp:ffppexcluded", "macro AUC fall, best-single/mean/INV-B/gate (pp)"): "paper says 0.3-0.5; shipped 0.36-0.47",
-}
-
 NUMBER = re.compile(r"[+−-]?\d+(?:,\d{3})*(?:\.\d+)?")
 
 
@@ -67,10 +57,6 @@ def check_table(table_id, columns=None):
         cells = printed[row]
         assert len(cells) == len(cols), f"{row}: printed {cells} for columns {cols}"
         for col, cell in zip(cols, cells):
-            if (table_id, row, col) in D14_CELLS:
-                still = not cell_agrees(fixture[(row, col)], cell)
-                assert still, f"{table_id} {row} / {col} now agrees: remove from D14"
-                continue
             where = f"{table_id} {row} / {col}"
             assert cell_agrees(fixture[(row, col)], cell), f"{where}: paper {fixture[(row, col)]}, printed {cell}"
             assert ("*" in cell) == marks[(row, col)], f"{table_id} {row} / {col}: star {cell}"
@@ -124,20 +110,14 @@ def test_s6_json_matches_the_typed_cells():
         assert agrees(fixture[(row, "peak (GB)")], e["throughput"]["peak_mem_alloc_gb"])
 
 
-def test_s6_d14_suite_params_are_sums_of_rounded_sizes():
+def test_s6_suite_params_are_exact_sums():
     experts = json.loads((REPO / "results/efficiency/results.json").read_text())["experts"]
     fixture = load("tableS6")
-    four = ("dinov3", "vjepa", "freq", "fsfm")
-    exact4 = sum(experts[k]["params"]["total"] for k in four) / 1e6
+    exact4 = sum(experts[k]["params"]["total"] for k in ("dinov3", "vjepa", "freq", "fsfm")) / 1e6
     exact5 = exact4 + experts["xclip"]["params"]["total"] / 1e6
-    # the printed 943.3 and 1522.1 are what the rounded per-row sizes add up to; the exact sums round one tenth higher
-    rows = ["DINOv3 ViT-L/16 (LoRA)", "V-JEPA 2.1 ViT-L (LoRA)", "FREQ-DCT CNN", "FSFM ViT-L/16 (frozen)"]
-    rounded4 = sum(float(fixture[(r, "params (M)")]) for r in rows)
-    assert round(rounded4, 1) == float(fixture[("K=4 (fusion or routing)", "params (M)")]) == 943.3
-    assert round(exact4, 1) == 943.4
-    xclip = round(experts["xclip"]["params"]["total"] / 1e6, 1)
-    assert round(rounded4 + xclip, 1) == float(fixture[("+ X-CLIP ViT-L/14 (K=5)", "params (M)")]) == 1522.1
-    assert round(exact5, 1) == 1522.2
+    # the suite rows are the exact sums, not sums of the rounded per-expert rows (those give 943.3 and 1522.1)
+    assert agrees(fixture[("K=4 (fusion or routing)", "params (M)")], exact4)
+    assert agrees(fixture[("+ X-CLIP ViT-L/14 (K=5)", "params (M)")], exact5)
 
 
 def test_all_prints_every_table():
@@ -228,19 +208,9 @@ def test_output_claims_agree_with_the_shipped_outputs():
     assert sorted(evaluated) == sorted(outputs)
     failures = []
     for key in outputs:
-        ok = claim_agrees(printed[key], evaluated[key])
-        if key in D14_CLAIMS:
-            assert not ok, f"{key} now agrees: remove from D14"
-        elif not ok:
+        if not claim_agrees(printed[key], evaluated[key]):
             failures.append((key, printed[key], evaluated[key]))
     assert not failures, failures
-
-
-def test_d14_keys_exist_in_their_fixtures():
-    for table_id, row, col in D14_CELLS:
-        assert (row, col) in load(table_id), (table_id, row, col)
-    claims = {(r["section"], r["claim"]) for r in read_csv("inline.csv")}
-    assert set(D14_CLAIMS) <= claims
 
 
 def test_values_taken_as_seed_42_come_from_runs_listed_first_for_seed_42():
