@@ -14,19 +14,20 @@
   "base_sha256": "6853808b4a4a719253fd3129335dc41b3667a423e1160c3147af2e5d275abcf7",
   "base_url": "https://huggingface.co/Wolowolo/fsfm-3c",
   "base_licence": "LICENSE-FSFM.md",
-  "key_prefix": "model.backbone.model.",
-  "base_key_prefix": "",
-  "peft_wrapped": false,
-  "kept_keys": {
-    "backbone": 0,
-    "lora": 0,
-    "head": 2,
-    "other": 0
+  "head_from_base": {
+    "model.head.head.1.weight": "head.weight",
+    "model.head.head.1.bias": "head.bias",
+    "row_order": [
+      1,
+      0
+    ]
   },
-  "dropped_groups": {
-    "backbone_equal_to_base": 0,
-    "loss_fn": 0,
-    "checkpoint_entries": []
+  "rebuild": "src/checkpoints/extract_trained_parts.py: rebuild_fsfm_head(<upstream checkpoint-min_val_loss.pth>)",
+  "rebuilt_head_sha256": "17330da59cabae18312eecac2710da4a4917b3e2b67fbac1454c090f8a711860",
+  "verify": {
+    "n_compared": 2,
+    "n_mismatch": 0,
+    "n_skipped_loss": 0
   },
   "config": {
     "dataset_manifest_root": "configs/datasets/manifests/rgb",
@@ -647,16 +648,5 @@
     },
     "manualSeed": 42,
     "task_target": "wacv_score_fsfm_32fa"
-  },
-  "parts_file": "fsfm_32fa_s42.safetensors",
-  "parts_sha256": "86a86c4aba06520283350de056348cde377d5dd4f6a12981e9401d9144dd15ae",
-  "head_from_base": {
-    "model.head.head.1.weight": "head.weight",
-    "model.head.head.1.bias": "head.bias",
-    "row_order": [
-      1,
-      0
-    ],
-    "identical": true
   }
 }

@@ -1,4 +1,5 @@
-"""Released model parts: key mapping per base, selection of trained tensors, reassembly, the sidecar and the CLI."""
+"""Released model parts: key mapping per base, selection of trained tensors, reassembly, the sidecar, the FSFM head
+rebuild and the CLI."""
 
 import argparse
 import hashlib
@@ -24,10 +25,12 @@ from extract_trained_parts import (
     BASES,
     base_key,
     extract,
-    extract_fsfm,
+    fsfm_sidecar,
     reassemble,
+    rebuild_fsfm_head,
     sanitise_config,
     select_trained,
+    tensors_sha256,
     verify,
 )
 
@@ -43,7 +46,14 @@ SIDECAR_KEYS = {
     "base_id", "base_revision", "base_file", "base_sha256", "base_url", "base_licence", "key_prefix",
     "base_key_prefix", "peft_wrapped", "kept_keys", "dropped_groups", "config", "parts_file", "parts_sha256",
 }
+FSFM_SIDECAR_KEYS = {
+    "run", "expert", "variant", "seed", "epoch", "val_video_auc", "source_file", "source_sha256", "train_commit",
+    "base_id", "base_revision", "base_file", "base_sha256", "base_url", "base_licence", "head_from_base", "rebuild",
+    "rebuilt_head_sha256", "verify", "config",
+}
+VERIFY_KEYS = {"n_compared", "n_mismatch", "n_backbone_equal_base", "n_skipped_loss"}
 MACHINE = ("buildhost", "LABDRIVE")  # stand-ins for the machine and directory names passed with --forbid
+BASE_OF = {"dinov3": "dinov3", "vjepa": "vjepa2_1", "xclip": "xclip"}
 
 
 def _sha256(path: Path) -> str:
@@ -154,8 +164,9 @@ def _xclip_sd(base: dict) -> "OrderedDict[str, torch.Tensor]":
             k = k.replace(".q_proj.", ".q_proj.base_layer.")
         sd[XC_BB + PEFT + k] = v.clone()
     for attn in ("self_attn", "message_attn"):
-        sd[XC_BB + PEFT + f"vision_model.encoder.layers.0.{attn}.q_proj.lora_A.default.weight"] = torch.full((2, 4), 0.1)
-        sd[XC_BB + PEFT + f"vision_model.encoder.layers.0.{attn}.q_proj.lora_B.default.weight"] = torch.full((4, 2), 0.2)
+        layer = XC_BB + PEFT + f"vision_model.encoder.layers.0.{attn}.q_proj"
+        sd[layer + ".lora_A.default.weight"] = torch.full((2, 4), 0.1)
+        sd[layer + ".lora_B.default.weight"] = torch.full((4, 2), 0.2)
     sd[HEAD + "head.1.weight"] = torch.ones(2, 4)
     sd[HEAD + "head.1.bias"] = torch.zeros(2)
     sd["loss_fn.core.strategy.weights"] = torch.ones(3)
@@ -218,11 +229,12 @@ def test_base_key_mapping_vjepa():
 
 
 def test_base_key_mapping_xclip():
+    layers = XC_BB + PEFT + "vision_model.encoder.layers.0."
     assert base_key(XC_BB + PEFT + "logit_scale", "xclip") == "logit_scale"
-    assert base_key(XC_BB + PEFT + "vision_model.encoder.layers.0.message_attn.q_proj.base_layer.weight", "xclip") == (
+    assert base_key(layers + "message_attn.q_proj.base_layer.weight", "xclip") == (
         "vision_model.encoder.layers.0.message_attn.q_proj.weight"
     )
-    assert base_key(XC_BB + PEFT + "vision_model.encoder.layers.0.self_attn.q_proj.lora_A.default.weight", "xclip") is None
+    assert base_key(layers + "self_attn.q_proj.lora_A.default.weight", "xclip") is None
     assert base_key(HEAD + "head.1.bias", "xclip") is None
 
 
@@ -246,7 +258,40 @@ def test_every_expert_has_its_base():
     assert BASES["fsfm"].entry == "model"
 
 
-# ---------------------------------------------------------------- selection and reassembly
+# ---------------------------------------------------------------- bitwise equality, selection and reassembly
+
+
+def test_identical_is_bitwise():
+    assert etp._identical(torch.tensor([0.0, 1.0]), torch.tensor([0.0, 1.0]))
+    assert not etp._identical(torch.tensor([-0.0, 1.0]), torch.tensor([0.0, 1.0]))
+    assert not etp._identical(torch.tensor([1.0]), torch.tensor([1.0], dtype=torch.float64))
+    assert not etp._identical(torch.ones(2, 2), torch.ones(4))
+    nan = torch.tensor([float("nan")])
+    assert etp._identical(nan, nan.clone())
+    strided = torch.arange(8.0)[::2]
+    assert etp._identical(strided, torch.tensor([0.0, 2.0, 4.0, 6.0]))
+    assert etp._identical(torch.tensor(3), torch.tensor(3))
+
+
+def test_select_trained_keeps_a_frozen_tensor_whose_zero_changed_sign(tmp_path, monkeypatch):
+    base = _dino_base()
+    base["layer.0.norm1.bias"] = torch.tensor([0.0, 1.0, 2.0, 3.0])
+    sd = _dino_sd(base)
+    sd[DINO_BB + PEFT + "layer.0.norm1.bias"] = torch.tensor([-0.0, 1.0, 2.0, 3.0])
+    assert torch.equal(sd[DINO_BB + PEFT + "layer.0.norm1.bias"], base["layer.0.norm1.bias"])  # value-equal
+    kept = select_trained(sd, base, "dinov3")
+    assert DINO_BB + PEFT + "layer.0.norm1.bias" in kept
+
+    # a release that drops it rebuilds +0.0 from the base, which verify does not count as equal
+    base_file = tmp_path / "base" / "model.safetensors"
+    base_file.parent.mkdir()
+    save_file(base, str(base_file))
+    _pin(monkeypatch, "dinov3", base_file)
+    run = "wacv_dinov3_32fa_s42"
+    ckpt = _synthetic_run(tmp_path, run, "epoch=03-video_auc=0.8409.ckpt", 3, sd)
+    parts = tmp_path / "parts.safetensors"
+    save_file({k: v for k, v in kept.items() if k != DINO_BB + PEFT + "layer.0.norm1.bias"}, str(parts))
+    assert verify(ckpt, base_file, parts, "dinov3")["n_mismatch"] == 1
 
 
 def test_select_trained_keeps_only_differences():
@@ -310,10 +355,10 @@ def test_reassemble_round_trip():
         out = reassemble(select_trained(sd, base, kind), base, keys, kind)
         assert list(out) == keys
         for k in keys:
-            assert out[k].dtype == sd[k].dtype and torch.equal(out[k], sd[k]), (kind, k)
+            assert etp._identical(out[k], sd[k]), (kind, k)
     sd = _freq_sd()
     out = reassemble(select_trained(sd, {}, "freq"), {}, list(sd), "freq")
-    assert all(torch.equal(out[k], sd[k]) for k in sd)
+    assert all(etp._identical(out[k], sd[k]) for k in sd)
 
 
 def test_reassemble_refuses_a_key_it_cannot_source():
@@ -335,7 +380,7 @@ def test_sanitise_rejects_host_paths():
     with pytest.raises(ValueError):
         sanitise_config({"/srv/x": 1})
     for fine in ("./training/logs", "configs/datasets/manifests/rgb", "facebook/dinov3", "https://example.org/a",
-                 "finetuned_models/FT_on_FF++_c23_32frames/checkpoint-min_val_loss.pth"):
+                 "finetuned_models/FT_on_FF++_c23_32frames/checkpoint-min_val_loss.pth", etp.FSFM_REBUILD):
         assert sanitise_config({"a": fine}, forbid=MACHINE) == {"a": fine}
     cfg = {"log_dir": "./training/logs", "lora": {"r": 8, "targets": ("q_proj", "v_proj")}, "lr": 1e-4, "x": None}
     out = sanitise_config(cfg)
@@ -348,7 +393,12 @@ def test_sanitise_rejects_host_paths():
 # ---------------------------------------------------------------- extraction on synthetic checkpoints
 
 
-def _write_base(tmp_path: Path, kind: str) -> Path | None:
+def _pin(monkeypatch, name: str, path: Path) -> None:
+    """Record ``path`` as the base ``name`` for this test, as BASES records the real base files."""
+    monkeypatch.setitem(etp.BASES, name, replace(etp.BASES[name], sha256=_sha256(path)))
+
+
+def _write_base(tmp_path: Path, kind: str, monkeypatch=None) -> Path | None:
     d = tmp_path / "base"
     d.mkdir(exist_ok=True)
     if kind == "dinov3":
@@ -362,6 +412,8 @@ def _write_base(tmp_path: Path, kind: str) -> Path | None:
         torch.save(_vjepa_base_blob(), path)
     else:
         return None
+    if monkeypatch is not None:
+        _pin(monkeypatch, BASE_OF[kind], path)
     return path
 
 
@@ -394,11 +446,11 @@ def _synthetic_run(tmp_path: Path, run: str, name: str, epoch: int, sd, commit: 
     return ckpt
 
 
-def test_sidecar_schema(tmp_path):
+def test_sidecar_schema(tmp_path, monkeypatch):
     run = "wacv_dinov3_32fa_s137"
     sd = _sd_for("dinov3")
     ckpt = _synthetic_run(tmp_path, run, "epoch=04-video_auc=0.8648.ckpt", 4, sd)
-    base_file = _write_base(tmp_path, "dinov3")
+    base_file = _write_base(tmp_path, "dinov3", monkeypatch)
     out_dir = tmp_path / "release"
     side = extract(ckpt, base_file, out_dir, run, forbid=MACHINE)
 
@@ -431,15 +483,15 @@ def test_sidecar_schema(tmp_path):
     assert "/srv/" not in text and "buildhost" not in text and str(tmp_path) not in text
 
     assert verify(ckpt, base_file, parts, "dinov3") == {
-        "n_compared": len(sd) - 1, "n_mismatch": 0, "n_backbone_equal_base": 5
+        "n_compared": len(sd) - 1, "n_mismatch": 0, "n_backbone_equal_base": 5, "n_skipped_loss": 1
     }
 
 
-def test_vjepa_sidecar_reads_the_ema_encoder_and_keeps_the_buffers(tmp_path):
+def test_vjepa_sidecar_reads_the_ema_encoder_and_keeps_the_buffers(tmp_path, monkeypatch):
     run = "wacv_vjepa_32fc_s42"
     sd = _sd_for("vjepa")
     ckpt = _synthetic_run(tmp_path, run, "epoch=07-video_auc=0.9205.ckpt", 7, sd)
-    base_file = _write_base(tmp_path, "vjepa")
+    base_file = _write_base(tmp_path, "vjepa", monkeypatch)
     side = extract(ckpt, base_file, tmp_path / "release", run)
     assert (side["expert"], side["variant"], side["seed"]) == ("vjepa", "32FC", 42)
     assert side["key_prefix"] == "model.backbone.model.base_model.model."
@@ -450,15 +502,15 @@ def test_vjepa_sidecar_reads_the_ema_encoder_and_keeps_the_buffers(tmp_path):
     assert side["dropped_groups"]["backbone_equal_to_base"] == 6
     parts = tmp_path / "release" / "vjepa_32fc_s42.safetensors"
     assert verify(ckpt, base_file, parts, "vjepa") == {
-        "n_compared": len(sd) - 1, "n_mismatch": 0, "n_backbone_equal_base": 6
+        "n_compared": len(sd) - 1, "n_mismatch": 0, "n_backbone_equal_base": 6, "n_skipped_loss": 1
     }
 
 
-def test_xclip_sidecar(tmp_path):
+def test_xclip_sidecar(tmp_path, monkeypatch):
     run = "wacv_xclip_32xc_s1729"
     sd = _sd_for("xclip")
     ckpt = _synthetic_run(tmp_path, run, "epoch=02-video_auc=0.7635.ckpt", 2, sd)
-    base_file = _write_base(tmp_path, "xclip")
+    base_file = _write_base(tmp_path, "xclip", monkeypatch)
     side = extract(ckpt, base_file, tmp_path / "release", run)
     assert (side["expert"], side["variant"], side["seed"]) == ("xclip", "32XC", 1729)
     assert side["base_id"] == "microsoft/xclip-large-patch14"
@@ -484,74 +536,114 @@ def test_freq_sidecar_ships_the_whole_state(tmp_path):
     assert side["dropped_groups"]["backbone_equal_to_base"] == 0
     parts = tmp_path / "release" / "freq_32fa_s42.safetensors"
     assert set(load_file(str(parts))) == set(sd)
-    assert verify(ckpt, None, parts, "freq") == {"n_compared": len(sd), "n_mismatch": 0, "n_backbone_equal_base": 0}
+    assert verify(ckpt, None, parts, "freq") == {
+        "n_compared": len(sd), "n_mismatch": 0, "n_backbone_equal_base": 0, "n_skipped_loss": 0
+    }
 
 
-def test_extract_refuses_a_base_for_an_expert_without_one(tmp_path):
+def test_extract_and_verify_refuse_a_base_file_that_is_not_the_recorded_one(tmp_path):
+    run = "wacv_dinov3_32fa_s42"
+    ckpt = _synthetic_run(tmp_path, run, "epoch=03-video_auc=0.8409.ckpt", 3, _sd_for("dinov3"))
+    base_file = _write_base(tmp_path, "dinov3")  # not pinned: its sha256 is not BASES["dinov3"].sha256
+    with pytest.raises(ValueError):
+        extract(ckpt, base_file, tmp_path / "release", run)
+    assert not (tmp_path / "release").exists()
+    parts = tmp_path / "parts.safetensors"
+    save_file(select_trained(_sd_for("dinov3"), _dino_base(), "dinov3"), str(parts))
+    with pytest.raises(ValueError):
+        verify(ckpt, base_file, parts, "dinov3")
+
+
+def test_extract_refuses_a_base_for_an_expert_without_one(tmp_path, monkeypatch):
     run = "wacv_freq_32fa_s42"
     ckpt = _synthetic_run(tmp_path, run, "epoch=04-video_auc=0.6363.ckpt", 4, _sd_for("freq"))
     with pytest.raises(ValueError):
-        extract(ckpt, _write_base(tmp_path, "dinov3"), tmp_path / "release", run)
+        extract(ckpt, _write_base(tmp_path, "dinov3", monkeypatch), tmp_path / "release", run)
     run = "wacv_dinov3_32fa_s42"
     ckpt = _synthetic_run(tmp_path, run, "epoch=03-video_auc=0.8409.ckpt", 3, _sd_for("dinov3"))
     with pytest.raises(ValueError):
         extract(ckpt, None, tmp_path / "release", run)
 
 
-def test_extract_refuses_run_names_it_does_not_know(tmp_path):
+def test_extract_refuses_run_names_it_does_not_know(tmp_path, monkeypatch):
+    base_file = _write_base(tmp_path, "dinov3", monkeypatch)
     for run in ("wacv_dinov3_32fc_s42", "wacv_resnet_32fa_s42", "orthoflow_gtl_lora_s42"):
         ckpt = _synthetic_run(tmp_path, run, "epoch=03-video_auc=0.8409.ckpt", 3, _sd_for("dinov3"))
         with pytest.raises(ValueError):
-            extract(ckpt, _write_base(tmp_path, "dinov3"), tmp_path / "release", run)
+            extract(ckpt, base_file, tmp_path / "release", run)
 
 
-def test_extract_refuses_a_config_that_names_the_machine(tmp_path):
+def test_extract_refuses_a_config_that_names_the_machine(tmp_path, monkeypatch):
     run = "wacv_dinov3_32fa_s42"
     ckpt = _synthetic_run(tmp_path, run, "epoch=03-video_auc=0.8409.ckpt", 3, _sd_for("dinov3"))
     with pytest.raises(ValueError):
-        extract(ckpt, _write_base(tmp_path, "dinov3"), tmp_path / "release", run, forbid=("training",))
+        extract(ckpt, _write_base(tmp_path, "dinov3", monkeypatch), tmp_path / "release", run, forbid=("training",))
 
 
-def test_extract_refuses_an_epoch_that_disagrees_with_the_file_name(tmp_path):
+def test_extract_refuses_an_epoch_that_disagrees_with_the_file_name(tmp_path, monkeypatch):
     run = "wacv_dinov3_32fa_s42"
     ckpt = _synthetic_run(tmp_path, run, "epoch=03-video_auc=0.8409.ckpt", 2, _sd_for("dinov3"))
     with pytest.raises(ValueError):
-        extract(ckpt, _write_base(tmp_path, "dinov3"), tmp_path / "release", run)
+        extract(ckpt, _write_base(tmp_path, "dinov3", monkeypatch), tmp_path / "release", run)
 
 
-def test_extract_refuses_a_lora_expert_without_peft_wrapping(tmp_path):
+def test_extract_refuses_a_lora_expert_without_peft_wrapping(tmp_path, monkeypatch):
     run = "wacv_dinov3_32fa_s42"
     sd = OrderedDict((k.replace(PEFT, ""), v) for k, v in _sd_for("dinov3").items())
     ckpt = _synthetic_run(tmp_path, run, "epoch=03-video_auc=0.8409.ckpt", 3, sd)
     with pytest.raises(ValueError):
-        extract(ckpt, _write_base(tmp_path, "dinov3"), tmp_path / "release", run)
+        extract(ckpt, _write_base(tmp_path, "dinov3", monkeypatch), tmp_path / "release", run)
 
 
-def test_verify_detects_a_changed_tensor(tmp_path):
-    run = "wacv_xclip_32xc_s42"
-    ckpt = _synthetic_run(tmp_path, run, "epoch=02-video_auc=0.7708.ckpt", 2, _sd_for("xclip"))
-    base_file = _write_base(tmp_path, "xclip")
-    extract(ckpt, base_file, tmp_path / "release", run)
-    parts = tmp_path / "release" / "xclip_32xc_s42.safetensors"
+def _released(tmp_path, monkeypatch, kind="xclip", run="wacv_xclip_32xc_s42", name="epoch=02-video_auc=0.7708.ckpt"):
+    ckpt = _synthetic_run(tmp_path, run, name, 2, _sd_for(kind))
+    base_file = _write_base(tmp_path, kind, monkeypatch)
+    side = extract(ckpt, base_file, tmp_path / "release", run)
+    return ckpt, base_file, tmp_path / "release" / side["parts_file"]
+
+
+def test_verify_detects_a_changed_tensor(tmp_path, monkeypatch):
+    ckpt, base_file, parts = _released(tmp_path, monkeypatch)
     tensors = load_file(str(parts))
     tensors[HEAD + "head.1.bias"] = tensors[HEAD + "head.1.bias"] + 1e-7
     save_file(tensors, str(parts))
     assert verify(ckpt, base_file, parts, "xclip")["n_mismatch"] == 1
 
 
-def test_extract_writes_the_same_bytes_every_time(tmp_path):
+def test_verify_counts_a_tensor_neither_released_nor_in_the_base(tmp_path, monkeypatch):
+    ckpt, base_file, parts = _released(tmp_path, monkeypatch)
+    tensors = load_file(str(parts))
+    del tensors[HEAD + "head.1.bias"]
+    save_file(tensors, str(parts))
+    result = verify(ckpt, base_file, parts, "xclip")
+    assert result["n_mismatch"] == 1
+    assert result["n_backbone_equal_base"] == 7  # the six base tensors and the missing head bias
+
+
+def test_verify_counts_a_released_tensor_the_checkpoint_lacks(tmp_path, monkeypatch):
+    ckpt, base_file, parts = _released(tmp_path, monkeypatch)
+    tensors = load_file(str(parts))
+    tensors[HEAD + "head.2.weight"] = torch.ones(2)
+    tensors["loss_fn.core.strategy.weights"] = torch.ones(3)  # in the checkpoint, but never released
+    save_file(tensors, str(parts))
+    result = verify(ckpt, base_file, parts, "xclip")
+    assert result["n_mismatch"] == 2
+    assert result["n_skipped_loss"] == 1
+
+
+def test_extract_writes_the_same_bytes_every_time(tmp_path, monkeypatch):
     run = "wacv_vjepa_32fc_s137"
     ckpt = _synthetic_run(tmp_path, run, "epoch=08-video_auc=0.9281.ckpt", 8, _sd_for("vjepa"))
-    base_file = _write_base(tmp_path, "vjepa")
+    base_file = _write_base(tmp_path, "vjepa", monkeypatch)
     digests = {extract(ckpt, base_file, tmp_path / f"release{i}", run)["parts_sha256"] for i in range(6)}
     assert len(digests) == 1
 
 
-# ---------------------------------------------------------------- the FSFM head
+# ---------------------------------------------------------------- the FSFM head, rebuilt from upstream
 
 
-def _fsfm_upstream(tmp_path: Path) -> tuple[Path, dict]:
-    g = _gen(5)
+def _fsfm_upstream(tmp_path: Path, seed: int = 5) -> tuple[Path, dict]:
+    g = _gen(seed)
     model = OrderedDict(
         [
             ("blocks.0.norm1.weight", torch.randn(4, generator=g)),
@@ -560,7 +652,7 @@ def _fsfm_upstream(tmp_path: Path) -> tuple[Path, dict]:
             ("head.bias", torch.randn(2, generator=g)),
         ]
     )
-    path = tmp_path / "upstream" / "checkpoint-min_val_loss.pth"
+    path = tmp_path / f"upstream{seed}" / "checkpoint-min_val_loss.pth"
     path.parent.mkdir(parents=True)
     torch.save({"model": model, "epoch": 9, "args": argparse.Namespace(nb_classes=2)}, path)
     return path, model
@@ -585,11 +677,40 @@ def _fsfm_head(tmp_path: Path, model: dict, order=(1, 0)) -> Path:
 FSFM_CONFIG = {"backbone_name": "fsfm", "backbone_config": {"weights_dir": "./pretrained/fsfm/x.pth"}}
 
 
-def test_fsfm_head_sidecar(tmp_path):
+def test_rebuild_fsfm_head_swaps_the_two_rows(tmp_path, monkeypatch):
     upstream, model = _fsfm_upstream(tmp_path)
+    _pin(monkeypatch, "fsfm", upstream)
+    head = rebuild_fsfm_head(upstream)
+    assert set(head) == {"model.head.head.1.weight", "model.head.head.1.bias"}
+    assert etp._identical(head["model.head.head.1.weight"][0], model["head.weight"][1])
+    assert etp._identical(head["model.head.head.1.weight"][1], model["head.weight"][0])
+    assert etp._identical(head["model.head.head.1.bias"], model["head.bias"].flip(0))
+
+
+def test_rebuild_fsfm_head_refuses_a_file_that_is_not_the_recorded_upstream(tmp_path, monkeypatch):
+    upstream, _ = _fsfm_upstream(tmp_path)
+    _pin(monkeypatch, "fsfm", upstream)
+    other, _ = _fsfm_upstream(tmp_path, seed=6)
+    with pytest.raises(ValueError):
+        rebuild_fsfm_head(other)
+
+
+def test_tensors_sha256_is_canonical():
+    a = {"b": torch.tensor([1.0, 2.0]), "a": torch.arange(3)}
+    same = {"a": torch.arange(3), "b": torch.tensor([1.0, 2.0])}
+    assert tensors_sha256(a) == tensors_sha256(same)
+    assert tensors_sha256(a) != tensors_sha256({**a, "b": torch.tensor([1.0, -2.0])})
+    assert tensors_sha256(a) != tensors_sha256({**a, "b": torch.tensor([1.0, 2.0], dtype=torch.float64)})
+    assert tensors_sha256(a) != tensors_sha256({**a, "b": torch.tensor([[1.0, 2.0]])})
+    assert tensors_sha256({"z": torch.tensor([0.0])}) != tensors_sha256({"z": torch.tensor([-0.0])})
+
+
+def test_fsfm_sidecar(tmp_path, monkeypatch):
+    upstream, model = _fsfm_upstream(tmp_path)
+    _pin(monkeypatch, "fsfm", upstream)
     head = _fsfm_head(tmp_path, model)
-    side = extract_fsfm(head, upstream, FSFM_CONFIG, tmp_path / "release", forbid=MACHINE)
-    assert set(side) == SIDECAR_KEYS | {"head_from_base"}
+    side = fsfm_sidecar(head, upstream, FSFM_CONFIG, forbid=MACHINE)
+    assert set(side) == FSFM_SIDECAR_KEYS
     assert (side["run"], side["expert"], side["variant"], side["seed"]) == (None, "fsfm", "32FA", 42)
     assert (side["epoch"], side["val_video_auc"], side["train_commit"]) == (None, None, "upstream")
     assert side["source_file"] == "pretrained/fsfm/fsfm_framework_head.ckpt"
@@ -597,41 +718,38 @@ def test_fsfm_head_sidecar(tmp_path):
     assert side["base_id"] == "Wolowolo/fsfm-3c"
     assert side["base_sha256"] == _sha256(upstream)
     assert side["base_licence"] == "LICENSE-FSFM.md"
-    assert side["kept_keys"] == {"backbone": 0, "lora": 0, "head": 2, "other": 0}
     assert side["head_from_base"] == {
-        "model.head.head.1.weight": "head.weight", "model.head.head.1.bias": "head.bias",
-        "row_order": [1, 0], "identical": True,
+        "model.head.head.1.weight": "head.weight", "model.head.head.1.bias": "head.bias", "row_order": [1, 0]
     }
+    assert "rebuild_fsfm_head(" in side["rebuild"]
+    assert side["rebuilt_head_sha256"] == tensors_sha256(rebuild_fsfm_head(upstream))
+    assert side["verify"] == {"n_compared": 2, "n_mismatch": 0, "n_skipped_loss": 0}
     assert side["config"] == FSFM_CONFIG
-    parts = tmp_path / "release" / "fsfm_32fa_s42.safetensors"
-    assert side["parts_file"] == parts.name and side["parts_sha256"] == _sha256(parts)
-    assert verify(head, None, parts, "fsfm") == {"n_compared": 2, "n_mismatch": 0, "n_backbone_equal_base": 0}
 
 
-def test_fsfm_refuses_a_head_that_is_not_the_upstream_head(tmp_path):
+def test_fsfm_sidecar_refuses_a_head_that_is_not_the_rebuild(tmp_path, monkeypatch):
     upstream, model = _fsfm_upstream(tmp_path)
+    _pin(monkeypatch, "fsfm", upstream)
     head = _fsfm_head(tmp_path, model, order=(0, 1))
     with pytest.raises(ValueError):
-        extract_fsfm(head, upstream, FSFM_CONFIG, tmp_path / "release")
+        fsfm_sidecar(head, upstream, FSFM_CONFIG)
 
 
 # ---------------------------------------------------------------- the CLI
 
 
-def _pin(monkeypatch, name: str, path: Path) -> None:
-    monkeypatch.setitem(etp.BASES, name, replace(etp.BASES[name], sha256=_sha256(path)))
-
-
 def test_cli_writes_parts_and_sidecar(tmp_path, monkeypatch):
     run = "wacv_dinov3_32fa_s1729"
     ckpt = _synthetic_run(tmp_path, run, "epoch=03-video_auc=0.8608.ckpt", 3, _sd_for("dinov3"))
-    base_file = _write_base(tmp_path, "dinov3")
-    _pin(monkeypatch, "dinov3", base_file)
+    base_file = _write_base(tmp_path, "dinov3", monkeypatch)
     out, sidecars = tmp_path / "data" / "release", tmp_path / "checkpoints"
     argv = ["extract", "--base", str(base_file), "--out", str(out), "--sidecars", str(sidecars), str(ckpt)]
     assert etp.main(argv) == 0
     side = json.loads((sidecars / "dinov3_32fa_s1729.json").read_text(encoding="utf-8"))
-    assert set(side) == SIDECAR_KEYS
+    assert set(side) == SIDECAR_KEYS | {"verify"}
+    assert set(side["verify"]) == VERIFY_KEYS
+    assert side["verify"]["n_mismatch"] == 0
+    assert side["verify"]["n_skipped_loss"] == side["dropped_groups"]["loss_fn"] == 1
     assert side["parts_sha256"] == _sha256(out / "dinov3_32fa_s1729.safetensors")
 
 
@@ -648,7 +766,8 @@ def test_cli_refuses_other_base_weights(tmp_path):
     ckpt = _synthetic_run(tmp_path, run, "epoch=02-video_auc=0.7708.ckpt", 2, _sd_for("xclip"))
     base_file = _write_base(tmp_path, "xclip")
     sidecars = tmp_path / "checkpoints"
-    argv = ["extract", "--base", str(base_file), "--out", str(tmp_path / "out"), "--sidecars", str(sidecars), str(ckpt)]
+    argv = ["extract", "--base", str(base_file), "--out", str(tmp_path / "out"), "--sidecars", str(sidecars),
+            str(ckpt)]
     assert etp.main(argv) != 0
     assert not sidecars.exists() or not any(sidecars.iterdir())
 
@@ -656,8 +775,7 @@ def test_cli_refuses_other_base_weights(tmp_path):
 def test_cli_refuses_checkpoints_of_different_bases_in_one_call(tmp_path, monkeypatch):
     a = _synthetic_run(tmp_path, "wacv_dinov3_32fa_s42", "epoch=03-video_auc=0.8409.ckpt", 3, _sd_for("dinov3"))
     b = _synthetic_run(tmp_path, "wacv_xclip_32xc_s42", "epoch=02-video_auc=0.7708.ckpt", 2, _sd_for("xclip"))
-    base_file = _write_base(tmp_path, "dinov3")
-    _pin(monkeypatch, "dinov3", base_file)
+    base_file = _write_base(tmp_path, "dinov3", monkeypatch)
     sidecars = tmp_path / "checkpoints"
     argv = ["extract", "--base", str(base_file), "--out", str(tmp_path / "out"), "--sidecars", str(sidecars),
             str(a), str(b)]
@@ -667,14 +785,30 @@ def test_cli_refuses_checkpoints_of_different_bases_in_one_call(tmp_path, monkey
 
 def test_cli_fsfm(tmp_path, monkeypatch):
     upstream, model = _fsfm_upstream(tmp_path)
-    head = _fsfm_head(tmp_path, model)
     _pin(monkeypatch, "fsfm", upstream)
+    head = _fsfm_head(tmp_path, model)
     config = tmp_path / "fsfm--32FA--score.yaml"
-    config.write_text("backbone_name: fsfm\nbackbone_config:\n  weights_dir: ./pretrained/fsfm/x.pth\n", encoding="utf-8")
-    out, sidecars = tmp_path / "out", tmp_path / "checkpoints"
-    argv = ["fsfm", "--base", str(upstream), "--config", str(config), "--out", str(out), "--sidecars", str(sidecars),
-            str(head)]
+    config.write_text(
+        "backbone_name: fsfm\nbackbone_config:\n  weights_dir: ./pretrained/fsfm/x.pth\n", encoding="utf-8"
+    )
+    sidecars = tmp_path / "checkpoints"
+    argv = ["fsfm", "--base", str(upstream), "--config", str(config), "--sidecars", str(sidecars), str(head)]
     assert etp.main(argv) == 0
     side = json.loads((sidecars / "fsfm_32fa_s42.json").read_text(encoding="utf-8"))
+    assert set(side) == FSFM_SIDECAR_KEYS
     assert side["config"] == FSFM_CONFIG
-    assert side["head_from_base"]["identical"] is True
+    assert side["verify"]["n_mismatch"] == 0
+    assert not list(tmp_path.rglob("*.safetensors"))
+
+
+def test_cli_fsfm_refuses_another_upstream_file(tmp_path, monkeypatch):
+    upstream, model = _fsfm_upstream(tmp_path)
+    _pin(monkeypatch, "fsfm", upstream)
+    other, _ = _fsfm_upstream(tmp_path, seed=6)
+    head = _fsfm_head(tmp_path, model)
+    config = tmp_path / "c.yaml"
+    config.write_text("backbone_name: fsfm\n", encoding="utf-8")
+    sidecars = tmp_path / "checkpoints"
+    argv = ["fsfm", "--base", str(other), "--config", str(config), "--sidecars", str(sidecars), str(head)]
+    assert etp.main(argv) != 0
+    assert not sidecars.exists()

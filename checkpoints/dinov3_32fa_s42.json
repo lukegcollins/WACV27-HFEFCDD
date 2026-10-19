@@ -997,5 +997,11 @@
     "metric_scoring": "video_auc"
   },
   "parts_file": "dinov3_32fa_s42.safetensors",
-  "parts_sha256": "8477f7a2b1ae001d05d68dbde404335b7a6b981dbb8728b09111beba66b93651"
+  "parts_sha256": "8477f7a2b1ae001d05d68dbde404335b7a6b981dbb8728b09111beba66b93651",
+  "verify": {
+    "n_compared": 707,
+    "n_mismatch": 0,
+    "n_backbone_equal_base": 415,
+    "n_skipped_loss": 17
+  }
 }

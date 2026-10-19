@@ -963,5 +963,11 @@
     "metric_scoring": "video_auc"
   },
   "parts_file": "vjepa_32fc_s42.safetensors",
-  "parts_sha256": "db62e79b6f931df9d1fc9cdaae42b4b1f9471774449ab9e0f69ce6ead59b7186"
+  "parts_sha256": "db62e79b6f931df9d1fc9cdaae42b4b1f9471774449ab9e0f69ce6ead59b7186",
+  "verify": {
+    "n_compared": 498,
+    "n_mismatch": 0,
+    "n_backbone_equal_base": 300,
+    "n_skipped_loss": 17
+  }
 }

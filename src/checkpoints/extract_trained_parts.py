@@ -26,30 +26,35 @@ The experts and their bases (``EXPERTS``, ``BASES``):
   ``model.backbone.model.base_model.model.<hf key>``; the head is ``model.head.*``.
 - ``freq`` (32FA): the FREQ-DCT network has no public base, so its whole ``state_dict`` ships (``loss_fn.*``
   apart, of which it has none).
-- ``fsfm`` (32FA): the frozen FS-VFM ViT-L/16 of ``Wolowolo/fsfm-3c`` is the authors' release and is not shipped.
-  Its scoring loaded the ViT from that file and a two-tensor head checkpoint over it; the head checkpoint ships.
-  Its tensors are the release's own ``head.weight`` and ``head.bias`` with the two rows swapped, so that
-  column 1 is the fake class, as the framework expects; ``extract_fsfm`` checks this and records it.
+- ``fsfm`` (32FA): nothing is released. The frozen FS-VFM ViT-L/16 of ``Wolowolo/fsfm-3c`` is the authors'
+  release and runs unchanged from its own checkpoint. The scoring loaded a two-tensor head over it, and that head
+  is the same checkpoint's ``head.weight`` and ``head.bias`` with the two rows swapped (see
+  ``rebuild_fsfm_head``), so it is rebuilt from the upstream file rather than shipped. Its sidecar records the
+  upstream file, the rebuild call and the digest of the rebuilt head, and the ``fsfm`` command checks that the
+  rebuilt head equals the head checkpoint the scoring loaded.
 
 In a PEFT-wrapped backbone each adapted layer stores its base weight as ``<name>.base_layer.weight|bias``;
 ``base_key`` maps it back to ``<name>.weight|bias``. To rebuild a model, build the detector from the sidecar's
 ``config``, load the base weights and load the released tensors over them. ``reassemble`` does the same at the level
-of ``state_dict`` entries, and ``verify`` compares its output with the original checkpoint tensor by tensor.
+of ``state_dict`` entries, and ``verify`` compares its output with the original checkpoint tensor by tensor. Equality
+is bitwise throughout: equal dtype and shape, then equal bytes, so ``-0.0`` and ``+0.0`` differ.
 
 Usage (training environment, which provides torch, safetensors and PyYAML; run from the repository root)::
 
     python src/checkpoints/extract_trained_parts.py extract [--base <base file>] --out data/release \\
         --sidecars checkpoints [--forbid <name> ...] <run>/checkpoints/<file>.ckpt ...
     python src/checkpoints/extract_trained_parts.py fsfm --base <checkpoint-min_val_loss.pth> \\
-        --config <fsfm--32FA--score.yaml> --out data/release --sidecars checkpoints \\
-        pretrained/fsfm/fsfm_framework_head.ckpt
+        --config <fsfm--32FA--score.yaml> --sidecars checkpoints pretrained/fsfm/fsfm_framework_head.ckpt
     python src/checkpoints/extract_trained_parts.py provenance --sidecars checkpoints --scores results/scores \\
         --out results/provenance/experts.csv
 
-One ``extract`` call takes checkpoints of experts that share a base (or have none). ``--base`` must have the
-sha256 recorded in ``BASES``. The sidecars are refused if any string in them is an absolute or home-relative path,
-or contains a ``--forbid`` string. Machine and directory names to refuse are passed at run time rather than listed
-here, since a list in this file would publish them. ``provenance`` needs neither torch nor the checkpoints.
+The FSFM head itself, in Python: ``rebuild_fsfm_head("<checkpoint-min_val_loss.pth>")``.
+
+One ``extract`` call takes checkpoints of experts that share a base (or have none). A base file must have the
+sha256 recorded in ``BASES``; ``extract``, ``verify`` and ``rebuild_fsfm_head`` refuse any other. The sidecars are
+refused if any string in them is an absolute or home-relative path, or contains a ``--forbid`` string. Machine and
+directory names to refuse are passed at run time rather than listed here, since a list in this file would publish
+them. ``provenance`` needs neither torch nor the checkpoints.
 """
 
 from __future__ import annotations
@@ -156,10 +161,11 @@ EXPERTS = {
     "fsfm": Expert("32fa", "fsfm", "model.backbone.model.", "model.head.", False),
 }
 
-# The FSFM head checkpoint: framework key -> upstream key, and the upstream row order it holds
+# The FSFM head the scoring loaded: framework key -> upstream key, and the upstream row order it holds
 FSFM_HEAD = {"model.head.head.1.weight": "head.weight", "model.head.head.1.bias": "head.bias"}
 FSFM_ROW_ORDER = [1, 0]
 FSFM_SEED = 42  # the FSFM expert is frozen; its one score tree is labelled s42
+FSFM_REBUILD = "src/checkpoints/extract_trained_parts.py: rebuild_fsfm_head(<upstream checkpoint-min_val_loss.pth>)"
 
 # a path that starts at a filesystem root or a home directory, anywhere in a string (not the "//" of a URL)
 ABSOLUTE_PATH = re.compile(r"""(?:^|[\s"'=,;:(\[])(?:/(?!/)|~/|[A-Za-z]:[\\/])""")
@@ -174,6 +180,12 @@ SIDECAR_KEYS = (
     "base_id", "base_revision", "base_file", "base_sha256", "base_url", "base_licence", "key_prefix",
     "base_key_prefix", "peft_wrapped", "kept_keys", "dropped_groups", "config", "parts_file", "parts_sha256",
 )
+FSFM_SIDECAR_KEYS = (
+    "run", "expert", "variant", "seed", "epoch", "val_video_auc", "source_file", "source_sha256", "train_commit",
+    "base_id", "base_revision", "base_file", "base_sha256", "base_url", "base_licence", "head_from_base", "rebuild",
+    "rebuilt_head_sha256", "verify", "config",
+)
+FSFM_RELEASE_FILE = "rebuilt from upstream (rebuild_fsfm_head)"
 PROVENANCE_FIELDS = (
     "score_tree", "expert", "frames", "seed", "checkpoint", "epoch", "val_video_auc", "checkpoint_sha256", "config",
     "commit", "release_file", "release_sha256", "base_id", "base_revision", "base_file", "base_sha256",
@@ -197,8 +209,14 @@ def base_key(ckpt_key: str, expert: str) -> str | None:
     return BASES[spec.base].key_prefix + rest
 
 
+def _bytes(t):
+    return t.detach().contiguous().reshape(-1).view(torch.uint8)
+
+
 def _identical(a, b) -> bool:
-    return a.dtype == b.dtype and a.shape == b.shape and bool(torch.equal(a, b))
+    """Bitwise equality: equal dtype and shape, then equal bytes (so ``-0.0`` differs from ``+0.0``, and a NaN
+    equals only the same NaN)."""
+    return a.dtype == b.dtype and a.shape == b.shape and bool(torch.equal(_bytes(a), _bytes(b)))
 
 
 def _group(key: str, expert: str) -> str:
@@ -282,6 +300,16 @@ def _sha256_cached(path: str, size: int, mtime_ns: int) -> str:
 def sha256_file(path: Path) -> str:
     st = Path(path).stat()
     return _sha256_cached(str(Path(path).resolve()), st.st_size, st.st_mtime_ns)
+
+
+def check_base(name: str | None, path: Path) -> str:
+    """The sha256 of ``path``; ValueError unless it is the base file recorded as ``BASES[name]``."""
+    if name is None:
+        raise ValueError("this expert has no base, so it takes no base file")
+    digest = sha256_file(path)
+    if digest != BASES[name].sha256:
+        raise ValueError(f"{Path(path).name}: sha256 {digest}; {BASES[name].id} has {BASES[name].sha256}")
+    return digest
 
 
 class _LazyTensors(Mapping):
@@ -390,7 +418,8 @@ def _save_parts(kept: dict, path: Path) -> str:
 
 def extract(ckpt: Path, base_file: Path | None, out_dir: Path, run: str, forbid: tuple[str, ...] = ()) -> dict:
     """Write ``<out_dir>/<expert>_<variant>_s<seed>.safetensors`` with the trained parts of ``ckpt``; return its
-    sidecar."""
+    sidecar. ValueError unless ``base_file`` is the recorded base of the run's expert (or None for an expert without
+    one)."""
     ckpt, out_dir = Path(ckpt), Path(out_dir)
     expert, variant, seed = parse_run(run)
     spec = EXPERTS[expert]
@@ -399,8 +428,8 @@ def extract(ckpt: Path, base_file: Path | None, out_dir: Path, run: str, forbid:
     epoch, val_auc = parse_checkpoint_name(ckpt.name)
     if ckpt.parent.name != "checkpoints" or ckpt.parent.parent.name != run:
         raise ValueError(f"expected <run>/checkpoints/<file> for run {run!r}, got {ckpt.name!r} elsewhere")
+    base_sha = check_base(spec.base, base_file) if base_file is not None else None
     source_sha = sha256_file(ckpt)
-    base_sha = sha256_file(base_file) if base_file is not None else None
     commit = _train_commit(ckpt.parent.parent)
 
     blob = _load_checkpoint(ckpt)
@@ -461,48 +490,59 @@ def extract(ckpt: Path, base_file: Path | None, out_dir: Path, run: str, forbid:
     return sidecar
 
 
-def fsfm_head_origin(parts: Mapping[str, Any], base: Mapping[str, Any]) -> dict:
-    """Whether the released FSFM head is the upstream release's head with its rows in ``FSFM_ROW_ORDER``."""
-    identical = set(parts) == set(FSFM_HEAD) and all(
-        _identical(parts[k], base[b][FSFM_ROW_ORDER].contiguous()) for k, b in FSFM_HEAD.items()
-    )
-    return {**FSFM_HEAD, "row_order": list(FSFM_ROW_ORDER), "identical": identical}
+def tensors_sha256(tensors: Mapping[str, Any]) -> str:
+    """A digest of named tensors that does not depend on any file format: sha256 over the keys in sorted order, each
+    contributing one UTF-8 line ``json.dumps([key, dtype, shape])`` followed by the tensor's raw bytes in C order
+    (dtype as torch names it without ``torch.``, e.g. ``float32``)."""
+    h = hashlib.sha256()
+    for key in sorted(tensors):
+        t = tensors[key]
+        dtype = str(t.dtype).removeprefix("torch.")
+        h.update((json.dumps([key, dtype, list(t.shape)]) + "\n").encode("utf-8"))
+        h.update(_bytes(t).numpy().tobytes())
+    return h.hexdigest()
 
 
-def extract_fsfm(head: Path, base_file: Path, config: dict, out_dir: Path, forbid: tuple[str, ...] = ()) -> dict:
-    """Write ``<out_dir>/fsfm_32fa_s42.safetensors`` with the FSFM head the scoring loaded; return its sidecar.
-    ``config`` is the scoring configuration. ValueError unless the head is the upstream head, rows swapped."""
-    head, out_dir = Path(head), Path(out_dir)
+def rebuild_fsfm_head(upstream: Path) -> dict[str, Any]:
+    """The two-tensor FSFM head the paper's scoring loaded, rebuilt from the upstream FS-VFM checkpoint.
+
+    Label order: the released FS-VFM detector orders its two logits [fake, real] (its own scorer takes
+    ``softmax(logits)[:, 0]`` as the fake probability), while the framework's linear head and scoring read
+    ``probabilities[:, 1]`` as the fake score. So the head is the upstream ``head.weight`` and ``head.bias`` with
+    the two rows swapped (``FSFM_ROW_ORDER``), exactly as the scoring used; the ViT itself runs unchanged from the
+    same file. Keys are the framework's (``FSFM_HEAD``).
+
+    ValueError unless ``upstream`` has the sha256 recorded in ``BASES["fsfm"]``.
+    """
+    check_base("fsfm", upstream)
+    with open_base("fsfm", upstream) as base:
+        return {k: base[b][FSFM_ROW_ORDER].contiguous().clone() for k, b in FSFM_HEAD.items()}
+
+
+def fsfm_sidecar(head: Path, upstream: Path, config: dict, forbid: tuple[str, ...] = ()) -> dict:
+    """The FSFM sidecar: the upstream checkpoint, the rebuild call and the digest of the rebuilt head. ``head`` is the
+    head checkpoint the scoring loaded and ``config`` the scoring configuration. ValueError unless the rebuilt head
+    equals ``head`` bit for bit."""
+    head = Path(head)
     if head.parent.name != "fsfm" or head.parent.parent.name != "pretrained":
         raise ValueError(f"expected pretrained/fsfm/<file>, got {head.name!r} elsewhere")
-    source_sha = sha256_file(head)
-    base_sha = sha256_file(base_file)
     config = sanitise_config(config, forbid)
-
+    rebuilt = rebuild_fsfm_head(upstream)
+    source_sha = sha256_file(head)
     blob = _load_checkpoint(head)
     try:
         sd = blob["state_dict"]
-        kept = {k: v.detach().clone().contiguous() for k, v in sd.items() if not k.startswith(LOSS_PREFIX)}
-        groups = {k: _group(k, "fsfm") for k in sd}
-        n_loss = sum(g == "loss_fn" for g in groups.values())
-        entries = sorted(k for k in blob if k != "state_dict")
+        n_mismatch = sum(
+            1
+            for k in sd.keys() | rebuilt.keys()
+            if k not in sd or k not in rebuilt or not _identical(sd[k], rebuilt[k])
+        )
+        result = {"n_compared": len(sd), "n_mismatch": n_mismatch, "n_skipped_loss": 0}
     finally:
         del blob
         gc.collect()
-    if any(groups[k] != "head" for k in kept):
-        raise ValueError("the FSFM head checkpoint holds tensors other than the head")
-    with open_base("fsfm", base_file) as base:
-        origin = fsfm_head_origin(kept, base)
-    if not origin["identical"]:
-        raise ValueError("the FSFM head is not the upstream head with its rows swapped")
-
-    kept_counts = dict.fromkeys(GROUPS, 0)
-    kept_counts["head"] = len(kept)
-    name = release_name("fsfm", FSFM_SEED)
-    parts = out_dir / f"{name}.safetensors"
-    parts_sha = _save_parts(kept, parts)
-    del kept
-    gc.collect()
+    if n_mismatch:
+        raise ValueError(f"the rebuilt FSFM head differs from {head.name} in {n_mismatch} tensors")
 
     spec = EXPERTS["fsfm"]
     sidecar = {
@@ -515,31 +555,37 @@ def extract_fsfm(head: Path, base_file: Path, config: dict, out_dir: Path, forbi
         "source_file": f"pretrained/fsfm/{head.name}",
         "source_sha256": source_sha,
         "train_commit": "upstream",
-        **_base_fields("fsfm", base_sha),
-        "key_prefix": spec.backbone_prefix,
-        "base_key_prefix": BASES["fsfm"].key_prefix,
-        "peft_wrapped": False,
-        "kept_keys": kept_counts,
-        "dropped_groups": {"backbone_equal_to_base": 0, "loss_fn": n_loss, "checkpoint_entries": entries},
+        **_base_fields("fsfm", BASES["fsfm"].sha256),
+        "head_from_base": {**FSFM_HEAD, "row_order": list(FSFM_ROW_ORDER)},
+        "rebuild": FSFM_REBUILD,
+        "rebuilt_head_sha256": tensors_sha256(rebuilt),
+        "verify": result,
         "config": config,
-        "parts_file": parts.name,
-        "parts_sha256": parts_sha,
     }
-    assert tuple(sidecar) == SIDECAR_KEYS
-    sidecar["head_from_base"] = origin
+    assert tuple(sidecar) == FSFM_SIDECAR_KEYS
     sanitise_config(sidecar, forbid)
     return sidecar
 
 
 def verify(ckpt: Path, base_file: Path | None, parts: Path, expert: str) -> dict:
-    """Rebuild every non-``loss_fn`` tensor of ``ckpt`` from ``parts`` and the base weights and compare."""
+    """Rebuild every non-``loss_fn`` tensor of ``ckpt`` from ``parts`` and the base weights and compare them bit for
+    bit. ``loss_fn.*`` is the only group skipped (inference does not call it). A released tensor that the checkpoint
+    lacks, or that belongs to ``loss_fn.*``, counts as a mismatch. ValueError unless ``base_file`` is the recorded
+    base of ``expert``."""
+    spec = EXPERTS[expert]
+    if base_file is not None:
+        check_base(spec.base, base_file)
     released = load_file(str(parts))
     blob = _load_checkpoint(Path(ckpt))
     try:
         sd = blob["state_dict"]
         keys = [k for k in sd if not k.startswith(LOSS_PREFIX)]
+        compared = set(keys)
+        skipped = [k for k in sd if k not in compared]
+        if any(not k.startswith(LOSS_PREFIX) for k in skipped):
+            raise RuntimeError("verify skipped a tensor outside loss_fn.*")
         n_mismatch = sum(1 for k in released if k not in sd or k.startswith(LOSS_PREFIX))
-        with open_base(EXPERTS[expert].base, base_file) as base:
+        with open_base(spec.base, base_file) as base:
             for key in keys:
                 try:
                     rebuilt = _resolve(key, released, base, expert)
@@ -553,7 +599,12 @@ def verify(ckpt: Path, base_file: Path | None, parts: Path, expert: str) -> dict
     finally:
         del blob
         gc.collect()
-    return {"n_compared": len(keys), "n_mismatch": n_mismatch, "n_backbone_equal_base": n_from_base}
+    return {
+        "n_compared": len(keys),
+        "n_mismatch": n_mismatch,
+        "n_backbone_equal_base": n_from_base,
+        "n_skipped_loss": len(skipped),
+    }
 
 
 def _tested_checkpoint(tree: Path) -> str:
@@ -589,8 +640,8 @@ def provenance_rows(sidecars: Path, scores: Path) -> list[dict[str, str]]:
                 "checkpoint_sha256": side["source_sha256"],
                 "config": "upstream" if upstream else f"checkpoints/{name}.json (config)",
                 "commit": side["train_commit"],
-                "release_file": side["parts_file"],
-                "release_sha256": side["parts_sha256"],
+                "release_file": FSFM_RELEASE_FILE if upstream else side["parts_file"],
+                "release_sha256": side["rebuilt_head_sha256"] if upstream else side["parts_sha256"],
                 "base_id": side["base_id"] or "none",
                 "base_revision": side["base_revision"] or "none",
                 "base_file": side["base_file"] or "none",
@@ -610,7 +661,7 @@ def write_provenance(rows: list[dict[str, str]], out: Path) -> None:
 
 def _write_sidecar(sidecar: dict, sidecars: Path) -> None:
     sidecars.mkdir(parents=True, exist_ok=True)
-    name = Path(sidecar["parts_file"]).stem
+    name = release_name(sidecar["expert"], sidecar["seed"])
     text = json.dumps(sidecar, indent=2, allow_nan=False) + "\n"
     (sidecars / f"{name}.json").write_text(text, encoding="utf-8")
 
@@ -621,6 +672,7 @@ def _check(sidecar: dict, result: dict) -> bool:
         result["n_mismatch"] == 0
         and result["n_compared"] == expected
         and result["n_backbone_equal_base"] == sidecar["dropped_groups"]["backbone_equal_to_base"]
+        and result["n_skipped_loss"] == sidecar["dropped_groups"]["loss_fn"]
     )
 
 
@@ -630,12 +682,7 @@ def _report(sidecar: dict, result: dict, ok: bool) -> None:
                       "verify": result, "parts_sha256": sidecar["parts_sha256"], "ok": ok}))
 
 
-def _base_ok(name: str, path: Path) -> bool:
-    digest = sha256_file(path)
-    if digest != BASES[name].sha256:
-        print(f"{path.name}: sha256 {digest}; {BASES[name].id} has {BASES[name].sha256}", file=sys.stderr)
-        return False
-    return True
+NO_TORCH = "This script needs torch and safetensors, which the repository environment does not provide."
 
 
 def _main_extract(args) -> int:
@@ -653,43 +700,43 @@ def _main_extract(args) -> int:
         print(f"--base is {'not used' if base_name is None else 'required'} for these experts", file=sys.stderr)
         return 1
     if torch is None:
-        print("This script needs torch and safetensors, which the repository environment does not provide.",
-              file=sys.stderr)
+        print(NO_TORCH, file=sys.stderr)
         return 2
-    if base_name is not None and not _base_ok(base_name, args.base):
+    try:
+        if base_name is not None:
+            check_base(base_name, args.base)  # before any file is written; extract and verify check again
+        for ckpt, run, expert in runs:
+            sidecar = extract(ckpt, args.base, args.out, run, tuple(args.forbid))
+            gc.collect()
+            result = verify(ckpt, args.base, args.out / sidecar["parts_file"], expert)
+            gc.collect()
+            ok = _check(sidecar, result)
+            _report(sidecar, result, ok)
+            if not ok:
+                print(f"{run}: verification failed; no sidecar written", file=sys.stderr)
+                return 1
+            sidecar["verify"] = result
+            _write_sidecar(sidecar, args.sidecars)
+    except ValueError as err:
+        print(f"{err}; no sidecar written", file=sys.stderr)
         return 1
-    for ckpt, run, expert in runs:
-        sidecar = extract(ckpt, args.base, args.out, run, tuple(args.forbid))
-        gc.collect()
-        result = verify(ckpt, args.base, args.out / sidecar["parts_file"], expert)
-        gc.collect()
-        ok = _check(sidecar, result)
-        _report(sidecar, result, ok)
-        if not ok:
-            print(f"{run}: verification failed; no sidecar written", file=sys.stderr)
-            return 1
-        _write_sidecar(sidecar, args.sidecars)
     return 0
 
 
 def _main_fsfm(args) -> int:
     if torch is None:
-        print("This script needs torch and safetensors, which the repository environment does not provide.",
-              file=sys.stderr)
+        print(NO_TORCH, file=sys.stderr)
         return 2
-    if not _base_ok("fsfm", args.base):
-        return 1
     import yaml
 
     config = yaml.safe_load(args.config.read_text(encoding="utf-8"))
-    sidecar = extract_fsfm(args.head, args.base, config, args.out, tuple(args.forbid))
-    gc.collect()
-    result = verify(args.head, None, args.out / sidecar["parts_file"], "fsfm")
-    ok = _check(sidecar, result)
-    _report(sidecar, result, ok)
-    if not ok:
-        print("fsfm: verification failed; no sidecar written", file=sys.stderr)
+    try:
+        sidecar = fsfm_sidecar(args.head, args.base, config, tuple(args.forbid))
+    except ValueError as err:
+        print(f"{err}; no sidecar written", file=sys.stderr)
         return 1
+    print(json.dumps({"expert": "fsfm", "verify": sidecar["verify"],
+                      "rebuilt_head_sha256": sidecar["rebuilt_head_sha256"], "ok": True}))
     _write_sidecar(sidecar, args.sidecars)
     return 0
 
@@ -707,15 +754,15 @@ def main(argv: list[str] | None = None) -> int:
 
     ex = sub.add_parser("extract", help="extract and verify expert checkpoints that share a base")
     ex.add_argument("--base", type=Path, help="the base weights file (omit for freq, which has no base)")
-    fs = sub.add_parser("fsfm", help="extract and verify the FSFM head")
+    ex.add_argument("--out", type=Path, required=True, help="directory for the .safetensors files")
+    fs = sub.add_parser("fsfm", help="write the FSFM sidecar: rebuild the head from upstream and check it")
     fs.add_argument("--base", type=Path, required=True, help="the upstream FS-VFM checkpoint-min_val_loss.pth")
     fs.add_argument("--config", type=Path, required=True, help="the FSFM scoring configuration (YAML)")
     for p in (ex, fs):
-        p.add_argument("--out", type=Path, required=True, help="directory for the .safetensors files")
         p.add_argument("--sidecars", type=Path, required=True, help="directory for the .json sidecars")
         p.add_argument("--forbid", action="append", default=[], help="a string no sidecar may contain (repeatable)")
     ex.add_argument("ckpt", type=Path, nargs="+", help="<run>/checkpoints/epoch=<n>-video_auc=<auc>.ckpt")
-    fs.add_argument("head", type=Path, help="pretrained/fsfm/fsfm_framework_head.ckpt")
+    fs.add_argument("head", type=Path, help="pretrained/fsfm/fsfm_framework_head.ckpt, the head the scoring loaded")
 
     pv = sub.add_parser("provenance", help="write the provenance map from the sidecars and score trees")
     pv.add_argument("--sidecars", type=Path, required=True)

@@ -986,5 +986,11 @@
     "metric_scoring": "video_auc"
   },
   "parts_file": "freq_32fa_s42.safetensors",
-  "parts_sha256": "1fad88a4fcb4eeb6956a6aab234192493a0b6b26d26f5943c4151993b256e5b2"
+  "parts_sha256": "1fad88a4fcb4eeb6956a6aab234192493a0b6b26d26f5943c4151993b256e5b2",
+  "verify": {
+    "n_compared": 27,
+    "n_mismatch": 0,
+    "n_backbone_equal_base": 0,
+    "n_skipped_loss": 0
+  }
 }

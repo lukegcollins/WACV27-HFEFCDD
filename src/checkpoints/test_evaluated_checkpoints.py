@@ -1,6 +1,9 @@
 """Each released model is the checkpoint a shipped score tree was made from: the one its ``SOURCE.txt`` names.
 
-Torch-free: these tests read only the tracked sidecars, the score trees' ``SOURCE.txt`` files and the provenance map.
+Torch-free. The tests read the tracked sidecars, the score trees' ``SOURCE.txt`` files and the provenance map. The
+last test also reads the release files in ``data/release`` when they have been downloaded, and skips when there are
+none. Twelve models are released; the FSFM head is not (it is rebuilt from the upstream checkpoint), but it keeps a
+sidecar that pins the head the scoring loaded.
 """
 
 import csv
@@ -26,11 +29,13 @@ RELEASE = REPO / "data" / "release"
 TESTING = re.compile(r"^Testing checkpoint: (\S+\.ckpt)\s*$")
 CKPT_NAME = re.compile(r"/checkpoints/epoch=(\d+)-video_auc=(\d+\.\d+)\.ckpt$")
 
-
-EXPECTED = sorted(
-    [f"{e}_{v}_s{s}" for e, v in (("dinov3", "32fa"), ("vjepa", "32fc"), ("freq", "32fa"), ("xclip", "32xc"))
-     for s in (42, 137, 1729)] + ["fsfm_32fa_s42"]
+RELEASED = sorted(
+    f"{e}_{v}_s{s}"
+    for e, v in (("dinov3", "32fa"), ("vjepa", "32fc"), ("freq", "32fa"), ("xclip", "32xc"))
+    for s in (42, 137, 1729)
 )
+REBUILT = ["fsfm_32fa_s42"]
+EXPECTED = sorted(RELEASED + REBUILT)
 
 
 def _sidecar(name: str) -> dict:
@@ -47,8 +52,10 @@ def _tested(tree: Path) -> str:
 TREES = sorted(p for p in SCORES.iterdir() if (p / "SOURCE.txt").exists())
 
 
-def test_there_are_thirteen_sidecars():
+def test_there_are_thirteen_sidecars_and_twelve_release_files():
     assert [p.stem for p in SIDECARS] == EXPECTED
+    assert len(RELEASED) == 12
+    assert sorted(p.stem for p in SIDECARS if "parts_file" in _sidecar(p.stem)) == RELEASED
 
 
 def test_every_score_tree_maps_to_a_sidecar_and_every_sidecar_to_a_tree():
@@ -76,29 +83,48 @@ def test_sixty_four_frame_trees_name_the_checkpoint_of_their_thirty_two_frame_tw
     assert pairs == 9
 
 
-@pytest.mark.parametrize("sidecar", SIDECARS, ids=lambda p: p.stem)
-def test_sidecar_fields(sidecar):
-    side = json.loads(sidecar.read_text(encoding="utf-8"))
-    expert = side["expert"]
-    assert sidecar.stem == f"{expert}_{side['variant'].lower()}_s{side['seed']}"
-    assert side["parts_file"] == f"{sidecar.stem}.safetensors"
-    base_name = ETP.EXPERTS[expert].base
+def _check_base(side: dict) -> None:
+    base_name = ETP.EXPERTS[side["expert"]].base
     if base_name is None:
         assert side["base_id"] is None and side["base_sha256"] is None
-    else:
-        base = ETP.BASES[base_name]
-        assert (side["base_id"], side["base_revision"], side["base_file"], side["base_sha256"]) == (
-            base.id, base.revision, base.file, base.sha256
-        )
-        assert side["base_licence"] == base.licence and (REPO / base.licence).is_file()
-    if expert == "fsfm":
-        assert side["run"] is None and side["epoch"] is None and side["val_video_auc"] is None
-        assert side["head_from_base"]["identical"] is True
         return
-    assert side["run"] == f"wacv_{sidecar.stem}"
+    base = ETP.BASES[base_name]
+    assert (side["base_id"], side["base_revision"], side["base_file"], side["base_sha256"]) == (
+        base.id, base.revision, base.file, base.sha256
+    )
+    assert side["base_licence"] == base.licence and (REPO / base.licence).is_file()
+
+
+@pytest.mark.parametrize("name", RELEASED)
+def test_released_sidecar_fields(name):
+    side = _sidecar(name)
+    assert tuple(side) == ETP.SIDECAR_KEYS + ("verify",)
+    assert name == f"{side['expert']}_{side['variant'].lower()}_s{side['seed']}"
+    assert side["parts_file"] == f"{name}.safetensors"
+    _check_base(side)
+    assert side["run"] == f"wacv_{name}"
     assert side["source_file"].startswith(side["run"] + "/checkpoints/")
     m = CKPT_NAME.search(side["source_file"])
     assert m and (side["epoch"], side["val_video_auc"]) == (int(m.group(1)), float(m.group(2)))
+    v = side["verify"]
+    assert v["n_mismatch"] == 0
+    assert v["n_compared"] == sum(side["kept_keys"].values()) + side["dropped_groups"]["backbone_equal_to_base"]
+    assert v["n_backbone_equal_base"] == side["dropped_groups"]["backbone_equal_to_base"]
+    assert v["n_skipped_loss"] == side["dropped_groups"]["loss_fn"]
+
+
+def test_fsfm_is_rebuilt_from_upstream_not_released():
+    side = _sidecar("fsfm_32fa_s42")
+    assert tuple(side) == ETP.FSFM_SIDECAR_KEYS
+    assert "parts_file" not in side and "parts_sha256" not in side
+    _check_base(side)
+    assert side["run"] is None and side["epoch"] is None and side["val_video_auc"] is None
+    assert side["source_file"] == "pretrained/fsfm/fsfm_framework_head.ckpt"
+    assert side["head_from_base"] == {**ETP.FSFM_HEAD, "row_order": ETP.FSFM_ROW_ORDER}
+    assert side["rebuild"] == ETP.FSFM_REBUILD
+    assert re.fullmatch(r"[0-9a-f]{64}", side["rebuilt_head_sha256"])
+    assert side["verify"] == {"n_compared": 2, "n_mismatch": 0, "n_skipped_loss": 0}
+    assert not (RELEASE / "fsfm_32fa_s42.safetensors").exists()
 
 
 def test_provenance_map_is_built_from_the_sidecars_and_score_trees():
@@ -108,15 +134,17 @@ def test_provenance_map_is_built_from_the_sidecars_and_score_trees():
     assert [r["score_tree"] for r in shipped] == [t.name for t in TREES]
     fsfm = [r for r in shipped if r["expert"] == "fsfm"]
     assert len(fsfm) == 1 and fsfm[0]["config"] == "upstream" and fsfm[0]["commit"] == "upstream"
+    assert fsfm[0]["release_file"] == ETP.FSFM_RELEASE_FILE
+    assert fsfm[0]["release_sha256"] == _sidecar("fsfm_32fa_s42")["rebuilt_head_sha256"]
 
 
 def test_downloaded_release_files_match_their_sidecars():
-    present = [p for p in SIDECARS if (RELEASE / f"{p.stem}.safetensors").exists()]
+    present = [name for name in RELEASED if (RELEASE / f"{name}.safetensors").exists()]
     if not present:
         pytest.skip("no release files in data/release (download them as CHECKPOINTS.md describes)")
-    for p in present:
+    for name in present:
         h = hashlib.sha256()
-        with open(RELEASE / f"{p.stem}.safetensors", "rb") as f:
+        with open(RELEASE / f"{name}.safetensors", "rb") as f:
             for block in iter(lambda: f.read(1 << 24), b""):
                 h.update(block)
-        assert h.hexdigest() == json.loads(p.read_text(encoding="utf-8"))["parts_sha256"], p.stem
+        assert h.hexdigest() == _sidecar(name)["parts_sha256"], name
