@@ -3,6 +3,7 @@ documents (README, MANIFEST, CHECKPOINTS) agree with the sidecars and the tree, 
 
 import ast
 import csv
+import fnmatch
 import hashlib
 import io
 import json
@@ -13,6 +14,7 @@ import shutil
 import subprocess
 import sys
 import tokenize
+import tomllib
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -453,6 +455,17 @@ def test_hero_images_carry_the_three_chips():
 
 
 # ------------------------------------------------------------------------------------------ tidy items
+def test_pytest_collects_every_test_directory():
+    """No norecursedirs pattern of pyproject.toml hides a directory under src/ that holds tests."""
+    options = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["tool"]["pytest"]["ini_options"]
+    test_dirs = {p.parent for p in (ROOT / "src").rglob("test_*.py") if ".venv" not in p.parts}
+    assert ROOT / "src" / "figures" in test_dirs
+    for directory in test_dirs:
+        for part in directory.relative_to(ROOT).parts:
+            hidden = [pattern for pattern in options["norecursedirs"] if fnmatch.fnmatch(part, pattern)]
+            assert not hidden, (directory.relative_to(ROOT).as_posix(), hidden)
+
+
 def test_results_readme_counts_the_score_trees():
     trees = [p for p in (ROOT / "results" / "scores").iterdir() if p.is_dir()]
     text = (ROOT / "results" / "README.md").read_text(encoding="utf-8")

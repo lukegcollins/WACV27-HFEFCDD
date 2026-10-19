@@ -26,7 +26,7 @@ package = false
 
 [tool.pytest.ini_options]
 testpaths = ["src"]
-norecursedirs = ["data", ".venv", "results", "figures", "pdfs"]
+norecursedirs = ["data", ".venv", "results", "pdfs"]
 python_files = ["test_*.py"]
 addopts = "-ra"
 markers = ["slow: the full Tier A recompute (src/test_reproduce.py); skipped unless TIER_A=1"]
