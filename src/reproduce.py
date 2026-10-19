@@ -4,9 +4,10 @@
 
 Each entry below runs one released entry point with the camera-ready arguments into a fresh directory, then
 compares every file of the shipped output directory with its recomputed twin: JSON leaf by leaf (numbers at
-abs <= 1e-9, everything else equal), Markdown and LaTeX line by line. The arguments come from what each output
-records (its JSON config, its Markdown header) and from the records in results/evidence; where a record names a
-Workbench path or `tools.routing`, the entry uses the equivalent in this repository (results/scores, routing.*).
+abs <= 1e-9 and of the same kind, int or float; everything else equal), Markdown and LaTeX byte for byte, with
+differing lines named. The arguments come from what each output records (its JSON config, its Markdown header)
+and from the records in results/evidence; where a record names a Workbench path or `tools.routing`, the entry uses
+the equivalent in this repository (results/scores, routing.*).
 
 Usage:
     uv run python src/reproduce.py                      # every entry, in a temporary directory; writes
@@ -15,16 +16,17 @@ Usage:
     uv run python src/reproduce.py --out DIR --compare-only           # compare what DIR holds, run nothing
     uv run python src/reproduce.py --list               # entries, arguments, and what is not recomputed
 
+    A run of every entry, or --compare-only without --only, rewrites the tracked results/REPRODUCE_REPORT.md,
+    including the run date, the CPU count and the wall times it records; commit the new report or restore it.
+
 Notes on the entries:
-    The five-expert operating points were made by a thin Workbench wrapper (run_operating_points_k5.py, not
-    vendored) that sets run_operating_points.CANON to the five experts and calls its main(); the entry does the
-    same through CANON_SHIM and changes nothing else.
     run_tail_family_robustness first checks its DFDM-singleton row against a committed tail output. That reference
     was the pre-correction analysis/tail output, which does not ship; the shipped DFDM-singleton row (which passed
     that check when the output was made) stands in for it.
     run_equivalence is compared for its gate-minus-mean block only: its probe-minus-invb block was re-fitted from
     per-frame features, which do not ship.
-    The two generality summaries are recomputed from the shipped feature-probe cells (the cells need features).
+    The generality summaries, the feature-probe multi-seed summaries and the 64-frame verdict are recomputed from
+    the shipped feature-probe cells (the cells themselves need features).
     Outputs that need features or a GPU are listed in NOT_RECOMPUTED with what a recompute would take.
 """
 
@@ -58,16 +60,6 @@ K4 = ("vjepa", "dinov3", "fsfm", "freq")
 K5 = (*K4, "xclip")
 TIMINGS = "_timings.json"
 
-# `python -c` body that runs one entry point with its module-level expert list replaced (the K=5 wrapper)
-CANON_SHIM = (
-    "import importlib, sys\n"
-    "mod = importlib.import_module(sys.argv[1])\n"
-    "assert mod.VARIANT['xclip'] == '32XC' and 'xclip' not in mod.FROZEN and mod.FAMILY['DFDM-C23'] == 'CDF'\n"
-    "mod.CANON = sys.argv[2].split(',')\n"
-    "sys.argv = [sys.argv[1], *sys.argv[3:]]\n"
-    "raise SystemExit(mod.main())\n"
-)
-
 
 # ---------------------------------------------------------------------------------------------- entry inputs
 def _guard_reference(out_dir: Path) -> None:
@@ -91,15 +83,22 @@ def _saved_probe_root(out_dir: Path) -> None:
 # ---------------------------------------------------------------------------------------------- entries
 @dataclass
 class Entry:
-    name: str                    # the shipped directory under results/analysis; the recomputed one has the same name
+    name: str                    # the entry, and the directory its recomputed output goes to under the output root
     module: str                  # the released entry point
     args: tuple[str, ...]        # camera-ready arguments; {scores}, {results}, {out} are filled in at run time
     source: str                  # where the arguments come from
+    shipped: str = ""            # the shipped output directory, relative to results/ (default analysis/<name>)
     needs: tuple[str, ...] = ()  # entries whose recomputed output this one reads
-    canon: tuple[str, ...] = ()  # replacement module-level expert list (the K=5 wrapper)
     prepare: Callable[[Path], None] | None = None
     # file -> (where the part that cannot be recomputed starts: a JSON top-level key or a Markdown line, reason)
     partial: dict[str, tuple[str, str]] = field(default_factory=dict)
+    # recomputed file -> its shipped twin outside the shipped directory, relative to results/
+    elsewhere: dict[str, str] = field(default_factory=dict)
+    # subdirectories of the recomputed output that are inputs, not outputs; any other subdirectory is an error
+    input_subdirs: tuple[str, ...] = ()
+
+    def shipped_dir(self) -> Path:
+        return RESULTS / (self.shipped or f"analysis/{self.name}")
 
 
 SCORES_SEEDS = ("--scores-root", "{scores}", "--seeds", *SEEDS, "--fsfm-seed", "42")
@@ -113,16 +112,26 @@ NEEDS_FEATURES = "needs features (not shipped)"
 EQUIVALENCE_REASON = (f"{NEEDS_FEATURES}: the shipped block was re-fitted from per-frame features of the four "
                       "experts (source: features, exact percentile bootstrap)")
 
+
+def _probe_summary(kind: str) -> Entry:
+    """One of the four feature-probe multi-seed summaries, from the shipped per-seed cells s42, s137, s1729."""
+    prefix = f"{kind}_" if kind else ""
+    cells = tuple(f"{{results}}/probe/feature_probe_dfdm_alias/{prefix}s{s}" for s in SEEDS)
+    return Entry(f"feature_probe_{prefix}multiseed", "routing.feature_probe_summary", ("--probe-dirs", *cells),
+                 "module usage line (--probe-dirs the s42, s137, s1729 cells, in that order: the order of every "
+                 "values list in the shipped JSON); reads the shipped probe cells, not scores",
+                 shipped=f"probe/feature_probe_dfdm_alias/{prefix}multiseed")
+
+
 ENTRIES = [
     Entry("operating_points_dfdm_alias", "routing.run_operating_points", OP_ARGS, OP_SOURCE),
     Entry("operating_points_dfdm_alias_noffpp", "routing.run_operating_points", (*OP_ARGS, "--exclude-family", "FFpp"),
           "operating_points.json records excluded_families [FFpp]; the rest as the twelve-family run "
           "(FFPP_EXCLUDED_VERDICT.md: grouping, seeds, metrics and bootstrap as in the paper)"),
-    Entry("operating_points_k5_dfdm_alias", "routing.run_operating_points",
+    Entry("operating_points_k5_dfdm_alias", "routing.run_operating_points_k5",
           (*SCORES_SEEDS, "--protocols", "lofo", "crossfit", "--n-boot", "500", "--ci-seed", "0"),
           "operating_points.json records seeds, protocols [lofo, crossfit] and n_boot 500 (K5_LOFO_AND_ALIAS_VERDICT.md:"
-          " sequential re-run at n-boot 500); experts from the Workbench wrapper run_operating_points_k5.py",
-          canon=K5),
+          " sequential re-run at n-boot 500); the wrapper's usage line gives --protocols lofo crossfit"),
     Entry("leakage_table_dfdm_alias", "routing.run_leakage_table",
           ("--in", "{out}/operating_points_dfdm_alias/operating_points.json"),
           "module usage line (--in the regenerated operating_points.json); reads the recomputed twelve-family run",
@@ -184,6 +193,15 @@ ENTRIES = [
     Entry("generality_dfdm_alias_repro_2026-09-23", "routing.run_generality_summary",
           ("--root", "{results}/analysis/generality_dfdm_alias_repro_2026-09-23"),
           "as generality_dfdm_alias, on the cells of the 2026-09-23 CPU re-fit (the second reference)"),
+    _probe_summary(""),
+    _probe_summary("audit"),
+    _probe_summary("lomo"),
+    _probe_summary("nested"),
+    Entry("frames64_3seed_verdict", "routing.make_frames64_3seed_verdict", (),
+          "FRAMES64_3SEED_VERDICT.md records the script (make_frames64_3seed_verdict.py); it takes no inputs on the "
+          "command line and reads the shipped frames64, _anchor_s42_rehost and probe_k3_vdq cells",
+          shipped="analysis/generality_dfdm_alias/frames64",
+          elsewhere={"FRAMES64_3SEED_VERDICT.md": "evidence/FRAMES64_3SEED_VERDICT.md"}),
 ]
 BY_NAME = {e.name: e for e in ENTRIES}
 
@@ -191,11 +209,11 @@ BY_NAME = {e.name: e for e in ENTRIES}
 FEATURE_PROBE = ("python -m routing.run_feature_probe --features-root FEATURES --experts dinov3--32FA_s<seed> "
                  "vjepa--32FC_s<seed> freq--32FA_s<seed> fsfm--32FA_s42 --n-boot 1000 --seed 0")
 NOT_RECOMPUTED = {
-    "feature_probe_dfdm_alias": (
+    "feature_probe_dfdm_alias (per-seed cells)": (
         NEEDS_FEATURES,
         (f"results/probe: per-frame features.npz of the four experts per seed; {FEATURE_PROBE}, with --nested "
          "(nested_*), --fold-mode family --eval-mode manip (audit_*) or --lomo (lomo_*) as each JSON records. The "
-         "*multiseed summaries were made by a Workbench aggregation step that was not vendored.")),
+         "four *multiseed summaries over these cells are recomputed (entries above).")),
     "content_router": (
         NEEDS_FEATURES,
         ("per-video X-CLIP features (per_dataset/*/features.npz of xclip--32XC_s42). Recorded Repro line, "
@@ -205,12 +223,11 @@ NOT_RECOMPUTED = {
         NEEDS_FEATURES,
         ("the same features as feature_probe_dfdm_alias; with them, run_equivalence --probe-mode features "
          "--features-root FEATURES recomputes the block. The gate-minus-mean block is recomputed (entry above).")),
-    "generality_dfdm_alias (probe cells, dataaxis, frames64)": (
+    "generality_dfdm_alias (probe cells, dataaxis, frames64 cells)": (
         NEEDS_FEATURES,
         (f"each probe_<subset>_<protocol>_s<seed>, dataaxis and frames64 cell is a run_feature_probe output "
-         f"({FEATURE_PROBE}, subset and modes as each JSON records; frames64 on the 64-frame features). "
-         "frames64_3seed_verdict.json was written by a Workbench verdict script that was not vendored. The summaries "
-         "over the shipped cells are recomputed (entries above).")),
+         f"({FEATURE_PROBE}, subset and modes as each JSON records; frames64 on the 64-frame features). The "
+         "summaries over the shipped cells and frames64_3seed_verdict.json are recomputed (entries above).")),
     "generality_dfdm_alias_repro_2026-09-23 (probe cells)": (
         NEEDS_FEATURES, "as generality_dfdm_alias; see the second-reference section."),
     "efficiency": (
@@ -218,24 +235,26 @@ NOT_RECOMPUTED = {
         ("results/efficiency/results.json: python -m routing.run_efficiency on a GPU with the expert checkpoints and "
          "the Workbench model code (src.configs, src.lightning); wall-clock timings are not reproducible to 1e-9.")),
 }
+# the shipped top-level directories under results/analysis and results/probe that NOT_RECOMPUTED covers
+NOT_RECOMPUTED_DIRS = {"content_router", "feature_probe_dfdm_alias"}
 
 # genuinely volatile fields: (entry, file, key) -> reason
 IGNORE = {
     ("family_robustness_tail", "results.json", "check.against"): (
         "path of the guard reference file: the shipped run read the pre-correction analysis/tail output in the "
         "Workbench, this run reads the stand-in under its output directory"),
+    ("frames64_3seed_verdict", "FRAMES64_3SEED_VERDICT.md", "line 3"): (
+        "time: the line opens with the generation timestamp (datetime.now()); the anchor kind it also carries is "
+        "compared in frames64_3seed_verdict.json"),
 }
 
 
 # ---------------------------------------------------------------------------------------------- running
-def run_module(module: str, *args: str, canon: tuple[str, ...] = ()) -> str:
+def run_module(module: str, *args: str) -> str:
     """Run one released entry point from src/ with the current interpreter and return its stdout."""
-    if canon:
-        cmd = [sys.executable, "-c", CANON_SHIM, module, ",".join(canon), *args]
-    else:
-        cmd = [sys.executable, "-m", module, *args]
     env = dict(os.environ, MPLBACKEND="Agg")
-    done = subprocess.run(cmd, cwd=SRC, env=env, capture_output=True, text=True, check=False)
+    done = subprocess.run([sys.executable, "-m", module, *args], cwd=SRC, env=env, capture_output=True, text=True,
+                          check=False)
     if done.returncode:
         raise RuntimeError(f"{module} exited {done.returncode}\n{done.stderr[-4000:]}")
     return done.stdout
@@ -247,8 +266,8 @@ def _fill(arg: str, out_dir: Path) -> str:
 
 def shown_args(entry: Entry) -> str:
     """The entry's command line as the report prints it (repository-relative, OUT for the output root)."""
-    args = " ".join(a.format(scores="results/scores", results="results", out="OUT") for a in entry.args)
-    return f"python -m {entry.module} {args} --out OUT/{entry.name}"
+    args = [a.format(scores="results/scores", results="results", out="OUT") for a in entry.args]
+    return " ".join(["python", "-m", entry.module, *args, "--out", f"OUT/{entry.name}"])
 
 
 def run(entry: Entry, out_dir: Path) -> float:
@@ -262,7 +281,7 @@ def run(entry: Entry, out_dir: Path) -> float:
     if target.exists():
         shutil.rmtree(target)
     start = time.perf_counter()
-    run_module(entry.module, *(_fill(a, out_dir) for a in entry.args), "--out", str(target), canon=entry.canon)
+    run_module(entry.module, *(_fill(a, out_dir) for a in entry.args), "--out", str(target))
     seconds = time.perf_counter() - start
     timings = out_dir / TIMINGS
     record = json.loads(timings.read_text()) if timings.exists() else {}
@@ -277,7 +296,8 @@ def _is_number(x) -> bool:
 
 
 def diff_json(want, got, key: str = "") -> list[tuple[str, object, object]]:
-    """Every leaf where `got` differs from `want`: (key, shipped, recomputed). Numbers agree at abs <= TOL."""
+    """Every leaf where `got` differs from `want`: (key, shipped, recomputed). Numbers agree at abs <= TOL and must
+    be of the same kind (an int is not equal to a float); bools compare as bools, never as numbers."""
     if isinstance(want, dict) and isinstance(got, dict):
         out = []
         for k in sorted(set(want) | set(got), key=str):
@@ -292,6 +312,8 @@ def diff_json(want, got, key: str = "") -> list[tuple[str, object, object]]:
             return [(key, f"{len(want)} items", f"{len(got)} items")]
         return [d for i, (w, g) in enumerate(zip(want, got)) for d in diff_json(w, g, f"{key}[{i}]")]
     if _is_number(want) and _is_number(got):
+        if isinstance(want, int) != isinstance(got, int):
+            return [(key, want, got)]
         if math.isnan(want) and math.isnan(got):
             return []
         same = want == got or abs(want - got) <= TOL
@@ -301,13 +323,23 @@ def diff_json(want, got, key: str = "") -> list[tuple[str, object, object]]:
     return []
 
 
+def _endings(text: str) -> str:
+    crlf = text.count("\r\n")
+    return f"{crlf} CRLF line endings, {'ends' if text.endswith(chr(10)) else 'does not end'} with a newline"
+
+
 def diff_text(want: str, got: str) -> list[tuple[str, str, str]]:
-    """Every line where `got` differs from `want`: ("line N", shipped line, recomputed line)."""
+    """Every line where `got` differs from `want`: ("line N", shipped line, recomputed line). Texts that differ only
+    in line endings or the final newline give one ("line endings", shipped, recomputed) difference."""
+    if want == got:
+        return []
     w, g = want.splitlines(), got.splitlines()
     out = [(f"line {i + 1}", a, b) for i, (a, b) in enumerate(zip(w, g)) if a != b]
     longer = w if len(w) > len(g) else g
     for i in range(min(len(w), len(g)), len(longer)):
         out.append((f"line {i + 1}", w[i] if i < len(w) else "(absent)", g[i] if i < len(g) else "(absent)"))
+    if not out:
+        out.append(("line endings", _endings(want), _endings(got)))
     return out
 
 
@@ -319,11 +351,13 @@ def count_leaves(x) -> int:
     return 1
 
 
-def _cut(text: str, marker: str) -> str:
-    """The text before the first line that starts with `marker` (the marker must be there)."""
+def _cut(text: str, marker: str, where: str) -> str:
+    """The text before the first line that starts with `marker`; ValueError naming `where` if there is none."""
     lines = text.splitlines()
-    i = next(i for i, line in enumerate(lines) if line.startswith(marker))
-    return "\n".join(lines[:i])
+    for i, line in enumerate(lines):
+        if line.startswith(marker):
+            return "\n".join(lines[:i])
+    raise ValueError(f"{where}: partial marker {marker!r} not found")
 
 
 @dataclass
@@ -332,38 +366,71 @@ class FileResult:
     ignored: list[tuple[str, object, object]]
     byte_identical: bool
     compared: str
+    kind: str              # json, text, missing (one side absent) or subdir
+    partial: bool = False
+
+    def verdict(self) -> str:
+        if self.diffs:
+            return f"**{len(self.diffs)} differences**"
+        if self.kind == "subdir":
+            return "input, not compared"
+        if self.byte_identical:
+            return "byte-identical"
+        text = "equal at 1e-9" if self.kind == "json" else "identical"
+        if self.partial:
+            text += " in the compared part"
+        if self.ignored:
+            text += " apart from ignored " + ("fields" if self.kind == "json" else "lines")
+        return text
 
 
 def compare(entry: Entry, out_dir: Path) -> dict[str, FileResult]:
-    """Compare every file of the shipped output directory with its recomputed twin."""
-    shipped_dir, got_dir = ANALYSIS / entry.name, out_dir / entry.name
-    shipped = sorted(p.name for p in shipped_dir.iterdir() if p.is_file())
-    written = sorted(p.name for p in got_dir.iterdir() if p.is_file()) if got_dir.is_dir() else []
+    """Compare every file of the shipped output directory (and any shipped twin kept elsewhere) with the recomputed
+    file. A recomputed subdirectory is listed; unless it is one of the entry's input subdirectories it is an error."""
+    shipped_dir, got_dir = entry.shipped_dir(), out_dir / entry.name
+    shipped = {p.name: p for p in shipped_dir.iterdir() if p.is_file()}
+    shipped.update({name: RESULTS / rel for name, rel in entry.elsewhere.items()})
+    written = {p.name: p for p in got_dir.iterdir() if p.is_file()} if got_dir.is_dir() else {}
     results = {}
     for name in sorted(set(shipped) | set(written)):
         if name not in written or name not in shipped:
             what = "(not written)" if name not in written else "(not shipped)"
-            results[name] = FileResult([("(file)", name if name in shipped else "(absent)", what)], [], False, "-")
+            results[name] = FileResult([("(file)", name if name in shipped else "(absent)", what)], [], False, "-",
+                                       "missing")
             continue
-        a, b = (shipped_dir / name).read_text(encoding="utf-8"), (got_dir / name).read_text(encoding="utf-8")
+        where = f"{entry.name}/{name}"
+        a, b = shipped[name].read_text(encoding="utf-8"), written[name].read_text(encoding="utf-8")
         cut = entry.partial.get(name, (None, ""))[0]
         if name.endswith(".json"):
             want, got = json.loads(a), json.loads(b)
             if cut:
-                assert cut in want and cut in got, (entry.name, name, cut)
+                if not (isinstance(want, dict) and isinstance(got, dict) and cut in want and cut in got):
+                    raise ValueError(f"{where}: partial key {cut!r} not found in both the shipped and recomputed file")
                 want, got = ({k: v for k, v in d.items() if k != cut} for d in (want, got))
-            diffs, compared = diff_json(want, got), f"{count_leaves(want)} leaves"
+            diffs, compared, kind = diff_json(want, got), f"{count_leaves(want)} leaves", "json"
         else:
             if cut:
-                a, b = _cut(a, cut), _cut(b, cut)
-            diffs, compared = diff_text(a, b), f"{len(a.splitlines())} lines"
+                a, b = _cut(a, cut, f"{where} (shipped)"), _cut(b, cut, f"{where} (recomputed)")
+            diffs, compared, kind = diff_text(a, b), f"{len(a.splitlines())} lines", "text"
         keep = [d for d in diffs if (entry.name, name, d[0]) not in IGNORE]
         # a recomputed path is shown relative to the output root, so the report names no local directory
-        ignored = [(k, a, b.replace(str(out_dir), "OUT") if isinstance(b, str) else b)
-                   for k, a, b in diffs if (entry.name, name, k) in IGNORE]
-        same_bytes = (shipped_dir / name).read_bytes() == (got_dir / name).read_bytes()
-        results[name] = FileResult(keep, ignored, same_bytes, compared)
+        ignored = [(k, x, y.replace(str(out_dir), "OUT") if isinstance(y, str) else y)
+                   for k, x, y in diffs if (entry.name, name, k) in IGNORE]
+        same_bytes = shipped[name].read_bytes() == written[name].read_bytes()
+        results[name] = FileResult(keep, ignored, same_bytes, compared, kind, partial=bool(cut))
+    subdirs = sorted(p.name for p in got_dir.iterdir() if p.is_dir()) if got_dir.is_dir() else []
+    for sub in subdirs:
+        if sub in entry.input_subdirs:
+            results[f"{sub}/"] = FileResult([], [], False, "input subdirectory, not compared", "subdir")
+        else:
+            results[f"{sub}/"] = FileResult([("(subdirectory)", "(not expected)", sub)], [], False,
+                                            "recomputed subdirectory, not compared", "subdir")
     return results
+
+
+def compared_files(results: dict[str, FileResult]) -> int:
+    """How many files were compared with a shipped twin (both sides present)."""
+    return sum(r.kind in ("json", "text") for r in results.values())
 
 
 def reproduce(entry: str, out_dir: Path) -> dict[str, list[str]]:
@@ -384,7 +451,8 @@ def seed_cells(doc: dict, seed: int, protocols=None) -> dict[str, object]:
             return
         if set(node) == {"mean", "std", "values"}:
             if node["values"]:  # a metric a block does not have is an empty aggregate
-                assert len(node["values"]) == n, key
+                if len(node["values"]) != n:
+                    raise ValueError(f"{key}: {len(node['values'])} values for {n} seeds")
                 cells[key] = node["values"][i]
             return
         for k, v in node.items():
@@ -400,9 +468,15 @@ def seed_cells(doc: dict, seed: int, protocols=None) -> dict[str, object]:
 
 # ---------------------------------------------------------------------------------------------- second reference
 def second_reference() -> tuple[int, int, int]:
-    """Compare the 2026-09-23 re-fit's probe cells with the archive's: (cells, cells equal at TOL, byte-identical)."""
+    """Compare the 2026-09-23 re-fit's probe cells with the archive's: (cells, cells equal at TOL, byte-identical).
+
+    The two trees must hold the same set of probe cells."""
     a, b = ANALYSIS / "generality_dfdm_alias", ANALYSIS / "generality_dfdm_alias_repro_2026-09-23"
+    cells_a = sorted(p.name for p in a.glob("probe_*") if p.is_dir())
     cells = sorted(p.name for p in b.glob("probe_*") if p.is_dir())
+    if cells != cells_a:
+        raise ValueError(f"probe cells differ: only in the archive {sorted(set(cells_a) - set(cells))}, "
+                         f"only in the re-fit {sorted(set(cells) - set(cells_a))}")
     equal = same = 0
     for c in cells:
         x, y = a / c / "feature_probe.json", b / c / "feature_probe.json"
@@ -422,19 +496,30 @@ def _short(x) -> str:
     return text if len(text) <= 80 else text[:77] + "..."
 
 
+def _cell(x) -> str:
+    """A value for a Markdown table cell: shortened, pipes escaped, in a code span unless it holds a backtick."""
+    text = _short(x).replace("|", "\\|")
+    return text if "`" in text else f"`{text}`"
+
+
+def _rel(path: Path) -> str:
+    return str(path.relative_to(REPO))
+
+
 def render_report(results: dict[str, dict[str, FileResult]], timings: dict[str, float]) -> str:
     """The Markdown report: environment, per-entry arguments and wall time, per-file result, and what is left out."""
-    n_files = sum(len(r) for r in results.values())
-    n_equal = sum(not f.diffs for r in results.values() for f in r.values())
-    n_bytes = sum(f.byte_identical for r in results.values() for f in r.values())
+    files = [r for res in results.values() for r in res.values() if r.kind != "subdir"]
+    n_files, n_equal = len(files), sum(not r.diffs for r in files)
+    n_bytes = sum(r.byte_identical for r in files)
     total = sum(timings.get(e, 0.0) for e in results)
     threads = ", ".join(f"{v}={os.environ[v]}" for v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS")
                         if v in os.environ) or "not set"
     L = ["# Tier A reproduction report", "",
          (f"Written by `uv run python src/reproduce.py` on {date.today().isoformat()}. Each entry runs a released "
           "entry point in `src/routing` with the camera-ready arguments on the shipped per-video scores "
-          "(`results/scores`) and compares every file of the shipped output directory with the recomputed one: JSON "
-          "leaf by leaf, numbers at abs <= 1e-9 and everything else equal; Markdown and LaTeX line by line. Shipped "
+          "(`results/scores`), or on the shipped feature-probe cells where it says so, and compares every file of "
+          "the shipped output with the recomputed one: JSON leaf by leaf (numbers at abs <= 1e-9 and of the same "
+          "kind, everything else equal); Markdown and LaTeX byte for byte, with differing lines named. Shipped "
           "outputs are only read."), "",
          (f"Environment: Python {platform.python_version()}, numpy {version('numpy')}, pandas {version('pandas')}, "
           f"scipy {version('scipy')}, scikit-learn {version('scikit-learn')} (the pins in `uv.lock`); "
@@ -444,31 +529,29 @@ def render_report(results: dict[str, dict[str, FileResult]], timings: dict[str, 
           + ("No differences." if n_equal == n_files else "See the differences below.")),
          f"Total wall-clock time of the entries: {_minutes(total)} (m:ss).", "",
          "## Entries", "",
-         "| entry (shipped directory) | released entry point and arguments | arguments from | wall time (m:ss) |",
-         "|---|---|---|---|"]
+         "| entry | shipped output | released entry point and arguments | arguments from | wall time (m:ss) |",
+         "|---|---|---|---|---|"]
     for name in results:
         e = BY_NAME[name]
-        shim = " with `CANON` set to the five experts, as the Workbench wrapper did" if e.canon else ""
-        L.append(f"| `{name}` | `{shown_args(e)}`{shim} | {e.source} | {_minutes(timings.get(name))} |")
-    L += ["", "## Per file", "", "| output file | compared | result |", "|---|---|---|"]
-    for name, files in results.items():
-        for f, r in files.items():
-            part = " (in part, see below)" if f in BY_NAME[name].partial else ""
-            if r.diffs:
-                verdict = f"**{len(r.diffs)} differences**"
-            else:
-                verdict = "byte-identical" if r.byte_identical else "equal at 1e-9"
-            L.append(f"| `{name}/{f}` | {r.compared}{part} | {verdict} |")
-    diffs = [(n, f, d) for n, files in results.items() for f, r in files.items() for d in r.diffs]
+        L.append(f"| `{name}` | `{_rel(e.shipped_dir())}` | `{shown_args(e)}` | {e.source} | "
+                 f"{_minutes(timings.get(name))} |")
+    L += ["", "## Per file", "", "| shipped file | compared | result |", "|---|---|---|"]
+    for name, res in results.items():
+        e = BY_NAME[name]
+        for f, r in res.items():
+            path = _rel(RESULTS / e.elsewhere[f]) if f in e.elsewhere else _rel(e.shipped_dir() / f)
+            part = " (in part, see below)" if r.partial else ""
+            L.append(f"| `{path}` | {r.compared}{part} | {r.verdict()} |")
+    diffs = [(n, f, d) for n, res in results.items() for f, r in res.items() for d in r.diffs]
     if diffs:
-        L += ["", "## Differences", "", "| file | key | shipped | recomputed |", "|---|---|---|---|"]
-        L += [f"| `{n}/{f}` | `{k}` | {_short(a)} | {_short(b)} |" for n, f, (k, a, b) in diffs]
+        L += ["", "## Differences", "", "| entry / file | key | shipped | recomputed |", "|---|---|---|---|"]
+        L += [f"| `{n}/{f}` | `{k}` | {_cell(a)} | {_cell(b)} |" for n, f, (k, a, b) in diffs]
     L += ["", "## Ignored fields", "", "Only fields that record where or when a run happened.", "",
-          "| file | key | reason | shipped | recomputed |", "|---|---|---|---|---|"]
+          "| entry / file | key | reason | shipped | recomputed |", "|---|---|---|---|---|"]
     for (name, f, key), reason in IGNORE.items():
-        hits = [d for d in results.get(name, {}).get(f, FileResult([], [], True, "")).ignored if d[0] == key]
+        hits = [d for d in results.get(name, {}).get(f, FileResult([], [], True, "", "json")).ignored if d[0] == key]
         a, b = (hits[0][1], hits[0][2]) if hits else ("(equal)", "(equal)")
-        L.append(f"| `{name}/{f}` | `{key}` | {reason} | `{_short(a)}` | `{_short(b)}` |")
+        L.append(f"| `{name}/{f}` | `{key}` | {reason} | {_cell(a)} | {_cell(b)} |")
     L += ["", "## Compared in part", ""]
     for e in ENTRIES:
         for f, (cut, reason) in e.partial.items():
@@ -481,9 +564,10 @@ def render_report(results: dict[str, dict[str, FileResult]], timings: dict[str, 
     cells, equal, same = second_reference()
     L += ["", "## Second reference: `generality_dfdm_alias_repro_2026-09-23`", "",
           ("This directory is the 2026-09-23 CPU re-fit of the generality grid from the per-frame features "
-           "(`results/evidence/generality_repro_verdict_2026-09-23.md`). Its probe cells against the archive's: "
-           f"{equal} of {cells} equal at 1e-9, {same} of {cells} byte-identical in both JSON and Markdown. Its summary "
-           "is recomputed from its own cells by the entry above, as the archive's is from the archive's cells."), ""]
+           "(`results/evidence/generality_repro_verdict_2026-09-23.md`). It holds the same probe cells as the archive; "
+           f"against the archive's: {equal} of {cells} equal at 1e-9, {same} of {cells} byte-identical in both JSON "
+           "and Markdown. Its summary is recomputed from its own cells by the entry above, as the archive's is from "
+           "the archive's cells."), ""]
     if equal == cells:
         L += [("So the probe cells, which Tier A cannot re-fit without features, were re-fitted once from the "
                "features and came back exactly; the summaries over them are recomputed here from both trees."), ""]
@@ -493,8 +577,7 @@ def render_report(results: dict[str, dict[str, FileResult]], timings: dict[str, 
 # ---------------------------------------------------------------------------------------------- CLI
 def _print_list() -> None:
     for e in ENTRIES:
-        shim = f"\n    with CANON = {list(e.canon)} (CANON_SHIM)" if e.canon else ""
-        print(f"{e.name}\n    {shown_args(e)}{shim}\n    from: {e.source}")
+        print(f"{e.name} -> {_rel(e.shipped_dir())}\n    {shown_args(e)}\n    from: {e.source}")
     print("\nnot recomputed:")
     for name, (need, detail) in NOT_RECOMPUTED.items():
         print(f"{name}: {need}\n    {detail}")
@@ -506,7 +589,8 @@ def main(argv=None) -> int:
                     help="run just this entry (repeatable); what it reads is run first unless --out holds it")
     ap.add_argument("--out", type=Path, help="keep the recomputed outputs here (default: a temporary directory)")
     ap.add_argument("--compare-only", action="store_true", help="compare what --out holds, run nothing")
-    ap.add_argument("--report", type=Path, help=f"write the report here (default for all entries: {REPORT})")
+    ap.add_argument("--report", type=Path,
+                    help=f"write the report here (default for all entries: {REPORT}, which is tracked)")
     ap.add_argument("--list", action="store_true", help="print the entries and what is not recomputed")
     a = ap.parse_args(argv)
     if a.list:
@@ -516,6 +600,7 @@ def main(argv=None) -> int:
         ap.error("--compare-only needs --out")
     names = a.only or list(BY_NAME)
     report = a.report or (None if a.only else REPORT)
+    failed = False
     with tempfile.TemporaryDirectory(prefix="tier-a-") as tmp:
         out_dir = a.out or Path(tmp)
         out_dir.mkdir(parents=True, exist_ok=True)
@@ -531,11 +616,15 @@ def main(argv=None) -> int:
             for f, r in results[name].items():
                 for key, want, got in r.diffs[:20]:
                     print(f"    {f} {key}: shipped {_short(want)}, recomputed {_short(got)}")
+            if not compared_files(results[name]):
+                print(f"    {name}: compared no files", flush=True)
+                failed = True
+            failed = failed or any(r.diffs for r in results[name].values())
         timings = json.loads((out_dir / TIMINGS).read_text()) if (out_dir / TIMINGS).exists() else {}
         if report:
             report.write_text(render_report(results, timings) + "\n", encoding="utf-8")
             print(f"wrote {report}")
-    return 0 if all(not r.diffs for files in results.values() for r in files.values()) else 1
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":

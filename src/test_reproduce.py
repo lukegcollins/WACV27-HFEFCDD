@@ -3,6 +3,7 @@
 import json
 import math
 import os
+import shutil
 
 import pytest
 
@@ -30,22 +31,51 @@ def test_canary_recompute(tmp_path):
 
 
 def test_diff_json_tolerance():
-    """Numbers agree at abs <= 1e-9 and NaN equals NaN; anything else must be equal; every difference is named."""
+    """Numbers agree at abs <= 1e-9 and NaN equals NaN; ints and floats, and bools and numbers, never agree."""
     want = {"a": 0.5, "b": [1, 2.0], "c": "x", "d": True, "e": math.nan}
     assert reproduce.diff_json(want, {"a": 0.5 + 5e-10, "b": [1, 2.0], "c": "x", "d": True, "e": math.nan}) == []
     keys = [k for k, _, _ in reproduce.diff_json(want, {"a": 0.5 + 2e-9, "b": [1], "c": "y", "d": 1, "f": 0})]
     assert keys == ["a", "b", "c", "d", "e", "f"]
+    assert [k for k, _, _ in reproduce.diff_json({"n": 1}, {"n": 1.0})] == ["n"]
+    assert [k for k, _, _ in reproduce.diff_json({"n": 1.0}, {"n": 1})] == ["n"]
+    assert [k for k, _, _ in reproduce.diff_json({"n": 0}, {"n": False})] == ["n"]
+
+
+def test_diff_text_line_endings():
+    """Text is equal only when it is identical: line endings and the final newline count."""
+    assert reproduce.diff_text("a\nb\n", "a\nb\n") == []
+    assert [k for k, _, _ in reproduce.diff_text("a\nb\n", "a\nc\n")] == ["line 2"]
+    assert [k for k, _, _ in reproduce.diff_text("a\nb\n", "a\r\nb\r\n")] == ["line endings"]
+    assert [k for k, _, _ in reproduce.diff_text("a\nb\n", "a\nb")] == ["line endings"]
+
+
+def test_compare_guards(tmp_path):
+    """An unexpected recomputed subdirectory is a difference, and a missing partial marker is a ValueError."""
+    entry = reproduce.BY_NAME["winner_ceiling_k4_dfdm_alias"]
+    got = tmp_path / entry.name
+    shutil.copytree(entry.shipped_dir(), got)
+    assert all(not r.diffs for r in reproduce.compare(entry, tmp_path).values())
+    (got / "stray").mkdir()
+    assert reproduce.compare(entry, tmp_path)["stray/"].diffs
+    entry = reproduce.Entry(entry.name, entry.module, entry.args, entry.source,
+                            partial={"winner_ceiling.md": ("## not there", "test")})
+    (got / "stray").rmdir()
+    with pytest.raises(ValueError, match="winner_ceiling.md"):
+        reproduce.compare(entry, tmp_path)
 
 
 def test_every_shipped_output_is_accounted_for():
     """Each shipped analysis or probe directory is either recomputed by an entry or listed with what it needs."""
-    shipped = {p.name for root in ("analysis", "probe") for p in (REPO / "results" / root).iterdir() if p.is_dir()}
-    recomputed = {e.name for e in reproduce.ENTRIES}
-    listed = set(reproduce.NOT_RECOMPUTED)
+    results = REPO / "results"
+    shipped = {p.name for root in ("analysis", "probe") for p in (results / root).iterdir() if p.is_dir()}
+    recomputed = {e.shipped_dir().relative_to(results).parts[1] for e in reproduce.ENTRIES}
+    listed = reproduce.NOT_RECOMPUTED_DIRS
+    assert all(any(k.startswith(d) for k in reproduce.NOT_RECOMPUTED) for d in listed)
     assert recomputed <= shipped
     assert shipped <= recomputed | listed, sorted(shipped - recomputed - listed)
-    # an entry that compares only part of its output says which part and why
     for e in reproduce.ENTRIES:
+        assert e.shipped_dir().is_dir(), e.name
+        # an entry that compares only part of its output says which part and why
         for name in e.partial:
             assert e.partial[name][1], (e.name, name)
 
@@ -53,7 +83,7 @@ def test_every_shipped_output_is_accounted_for():
 def test_ignore_list_is_volatile_only():
     """The ignore list holds only fields that record where or when a run happened, each with a reason."""
     for (entry, name, key), reason in reproduce.IGNORE.items():
-        assert entry in {e.name for e in reproduce.ENTRIES}
+        assert entry in reproduce.BY_NAME
         assert reason and any(w in reason for w in ("path", "time", "host")), (entry, name, key)
 
 

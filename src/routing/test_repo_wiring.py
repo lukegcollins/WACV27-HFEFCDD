@@ -46,7 +46,7 @@ class _Captured(Exception):
     [
         "run_operating_points", "run_tail_robustness", "run_multiseed_summary", "make_perfamily_table",
         "run_family_robustness", "run_tail_family_robustness", "run_tier1_theorem", "run_content_router",
-        "run_feature_probe",
+        "run_feature_probe", "run_operating_points_k5", "make_frames64_3seed_verdict",
     ],
 )
 def test_default_output_is_not_the_shipped_tree(module, monkeypatch):
@@ -54,14 +54,21 @@ def test_default_output_is_not_the_shipped_tree(module, monkeypatch):
     import importlib
     import sys
 
+    import routing.run_operating_points as rop
+
     seen = {}
 
     def grab(self, *a, **k):
-        seen["out"] = next(x.default for x in self._actions if "--out" in x.option_strings)
+        # a wrapper may pass its own default --out on the command line (run_operating_points_k5 does)
+        argv = sys.argv[1:]
+        default = next(x.default for x in self._actions if "--out" in x.option_strings)
+        seen["out"] = argv[argv.index("--out") + 1] if "--out" in argv else default
         raise _Captured
 
     monkeypatch.setattr(argparse.ArgumentParser, "parse_args", grab)
     monkeypatch.setattr(sys, "argv", [module])
+    # run_operating_points_k5 sets run_operating_points.CANON to five experts; restore it after the test
+    monkeypatch.setattr(rop, "CANON", list(rop.CANON))
     mod = importlib.import_module(f"routing.{module}")
     with pytest.raises(_Captured):
         mod.main()
