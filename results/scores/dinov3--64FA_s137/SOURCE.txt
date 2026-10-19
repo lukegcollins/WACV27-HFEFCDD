@@ -1,0 +1,1 @@
+Testing checkpoint: training/logs/wacv_dinov3_32fa_s137/checkpoints/epoch=04-video_auc=0.8648.ckpt

@@ -1,0 +1,329 @@
+{
+  "seeds": [
+    42,
+    137,
+    1729
+  ],
+  "fsfm_seed": 42,
+  "n_boot": 2000,
+  "ci_seed": 0,
+  "experts": [
+    "vjepa",
+    "dinov3",
+    "fsfm",
+    "freq"
+  ],
+  "overrides": {
+    "paper": {},
+    "dfdm_singleton": {
+      "DFDM-C23": "DFDM-C23",
+      "DFDM": "DFDM"
+    },
+    "merge_defo_ffpp": {
+      "DeFo": "FFpp"
+    },
+    "split_dfdc_ds": {
+      "DFDC": "DFDC",
+      "DFDCP": "DFDCP",
+      "DSv1": "DSv1",
+      "DSv2": "DSv2"
+    }
+  },
+  "check": {
+    "grouping": "dfdm_singleton",
+    "against": "publication/WACV2027_FuseDontRoute/04_results/routing_archive/wacv_retrain/analysis/tail/tail_robustness.json",
+    "passed": true
+  },
+  "groupings": {
+    "paper": {
+      "n_units": 12,
+      "expert_order": [
+        "dinov3",
+        "vjepa",
+        "fsfm",
+        "freq"
+      ],
+      "allwrong_curve": {
+        "K1": 0.15160790450765596,
+        "K2": 0.07066034551535794,
+        "K3": 0.04627328239590046,
+        "K4": 0.023213354199269693
+      },
+      "diversity_law": {
+        "K1_minus_K2": {
+          "delta": 0.08094755899229802,
+          "lo": 0.05851454729802065,
+          "hi": 0.10012480011541755,
+          "significant": true
+        },
+        "K1_minus_K4": {
+          "delta": 0.12839455030838626,
+          "lo": 0.09124170141096766,
+          "hi": 0.15656538209705603,
+          "significant": true
+        },
+        "K2_minus_K4": {
+          "delta": 0.04744699131608825,
+          "lo": 0.029684203199654022,
+          "hi": 0.06178652141109785,
+          "significant": true
+        }
+      },
+      "fusion_robustness": {
+        "worst_family_auc": {
+          "delta": 0.041507056439942014,
+          "lo": 0.028841520923470206,
+          "hi": 0.0686131400964245,
+          "significant": true
+        },
+        "aurc_lower": {
+          "delta": 0.020145903082802348,
+          "lo": 0.008540893857677454,
+          "hi": 0.029483789278733748,
+          "significant": true
+        },
+        "tpr_at_1pct": {
+          "delta": 0.21157852137005229,
+          "lo": 0.032796760156852636,
+          "hi": 0.26254550854808356,
+          "significant": true
+        }
+      },
+      "points": {
+        "worst_family_auc": {
+          "best_single": 0.8541449937712907,
+          "invb": 0.8956520502112327
+        },
+        "aurc": {
+          "best_single": 0.060928661467054,
+          "invb": 0.040782758384251654
+        },
+        "tpr_at_1pct": {
+          "best_single": 0.326867831408548,
+          "invb": 0.5384463527786003
+        }
+      },
+      "n_videos": 130356,
+      "n_families": 12
+    },
+    "dfdm_singleton": {
+      "n_units": 13,
+      "expert_order": [
+        "dinov3",
+        "vjepa",
+        "fsfm",
+        "freq"
+      ],
+      "allwrong_curve": {
+        "K1": 0.15279695602810764,
+        "K2": 0.07122802172512198,
+        "K3": 0.04670287520328945,
+        "K4": 0.023359108901776674
+      },
+      "diversity_law": {
+        "K1_minus_K2": {
+          "delta": 0.08156893430298566,
+          "lo": 0.058946507000759964,
+          "hi": 0.10000026716647349,
+          "significant": true
+        },
+        "K1_minus_K4": {
+          "delta": 0.12943784712633097,
+          "lo": 0.09249709457332904,
+          "hi": 0.1568526812791692,
+          "significant": true
+        },
+        "K2_minus_K4": {
+          "delta": 0.04786891282334531,
+          "lo": 0.02915911972567439,
+          "hi": 0.06236279757430878,
+          "significant": true
+        }
+      },
+      "fusion_robustness": {
+        "worst_family_auc": {
+          "delta": 0.045535150225442744,
+          "lo": 0.022688838649792764,
+          "hi": 0.07264123388192523,
+          "significant": true
+        },
+        "aurc_lower": {
+          "delta": 0.020151524146915935,
+          "lo": 0.008100209324162415,
+          "hi": 0.02898501237773449,
+          "significant": true
+        },
+        "tpr_at_1pct": {
+          "delta": 0.20804974829730533,
+          "lo": 0.03663398715266984,
+          "hi": 0.26165110464007185,
+          "significant": true
+        }
+      },
+      "points": {
+        "worst_family_auc": {
+          "best_single": 0.85011689998579,
+          "invb": 0.8956520502112327
+        },
+        "aurc": {
+          "best_single": 0.061529341275081355,
+          "invb": 0.04137781712816542
+        },
+        "tpr_at_1pct": {
+          "best_single": 0.32725032079755206,
+          "invb": 0.5353000690948574
+        }
+      },
+      "n_videos": 130356,
+      "n_families": 13
+    },
+    "merge_defo_ffpp": {
+      "n_units": 11,
+      "expert_order": [
+        "dinov3",
+        "vjepa",
+        "fsfm",
+        "freq"
+      ],
+      "allwrong_curve": {
+        "K1": 0.151600233207524,
+        "K2": 0.07062198901469821,
+        "K3": 0.04625026849550462,
+        "K4": 0.023205682899137745
+      },
+      "diversity_law": {
+        "K1_minus_K2": {
+          "delta": 0.08097824419282579,
+          "lo": 0.05868467342270112,
+          "hi": 0.10000409567672482,
+          "significant": true
+        },
+        "K1_minus_K4": {
+          "delta": 0.12839455030838626,
+          "lo": 0.09016674158067542,
+          "hi": 0.15654750285116104,
+          "significant": true
+        },
+        "K2_minus_K4": {
+          "delta": 0.04741630611556047,
+          "lo": 0.02836322169456098,
+          "hi": 0.062087629149918305,
+          "significant": true
+        }
+      },
+      "fusion_robustness": {
+        "worst_family_auc": {
+          "delta": 0.041507056439942014,
+          "lo": 0.028999282007410643,
+          "hi": 0.053207175650196836,
+          "significant": true
+        },
+        "aurc_lower": {
+          "delta": 0.020219244673990167,
+          "lo": 0.00829846228832257,
+          "hi": 0.029448965807292022,
+          "significant": true
+        },
+        "tpr_at_1pct": {
+          "delta": 0.21165255157437568,
+          "lo": 0.040642634388062954,
+          "hi": 0.26692526196502353,
+          "significant": true
+        }
+      },
+      "points": {
+        "worst_family_auc": {
+          "best_single": 0.8541449937712907,
+          "invb": 0.8956520502112327
+        },
+        "aurc": {
+          "best_single": 0.061116049254645775,
+          "invb": 0.04089680458065561
+        },
+        "tpr_at_1pct": {
+          "best_single": 0.326867831408548,
+          "invb": 0.5385203829829237
+        }
+      },
+      "n_videos": 130356,
+      "n_families": 11
+    },
+    "split_dfdc_ds": {
+      "n_units": 14,
+      "expert_order": [
+        "dinov3",
+        "vjepa",
+        "fsfm",
+        "freq"
+      ],
+      "allwrong_curve": {
+        "K1": 0.15148516370554482,
+        "K2": 0.07023842400810089,
+        "K3": 0.04572094878640032,
+        "K4": 0.022131700880665257
+      },
+      "diversity_law": {
+        "K1_minus_K2": {
+          "delta": 0.08124673969744393,
+          "lo": 0.06030889217344417,
+          "hi": 0.1008687769986427,
+          "significant": true
+        },
+        "K1_minus_K4": {
+          "delta": 0.12935346282487956,
+          "lo": 0.09540624049293867,
+          "hi": 0.15903963683811762,
+          "significant": true
+        },
+        "K2_minus_K4": {
+          "delta": 0.048106723127435636,
+          "lo": 0.031014478811966936,
+          "hi": 0.06299188822575547,
+          "significant": true
+        }
+      },
+      "fusion_robustness": {
+        "worst_family_auc": {
+          "delta": 0.051868414581729416,
+          "lo": 0.022688838649792764,
+          "hi": 0.0686131400964245,
+          "significant": true
+        },
+        "aurc_lower": {
+          "delta": 0.020024498584301158,
+          "lo": 0.009419149987690039,
+          "hi": 0.028882228293568103,
+          "significant": true
+        },
+        "tpr_at_1pct": {
+          "delta": 0.21553490187632918,
+          "lo": 0.03577405241814135,
+          "hi": 0.2897133129785815,
+          "significant": true
+        }
+      },
+      "points": {
+        "worst_family_auc": {
+          "best_single": 0.8121291247776269,
+          "invb": 0.8639975393593563
+        },
+        "aurc": {
+          "best_single": 0.06005196019216918,
+          "invb": 0.04002746160786802
+        },
+        "tpr_at_1pct": {
+          "best_single": 0.33196781256449603,
+          "invb": 0.5475027144408252
+        }
+      },
+      "n_videos": 130356,
+      "n_families": 14
+    }
+  },
+  "verdicts": {
+    "allwrong_curve": "SURVIVES every grouping (4/4): the all-wrong curve falls monotonically K1->Kmax and the K2->Kmax drop is significant-positive under each family definition.",
+    "worst_family_auc": "SURVIVES every grouping (4/4): invb - best_single on worst-family AUC stays significant-positive under each family definition.",
+    "aurc_lower": "SURVIVES every grouping (4/4): invb - best_single on AURC (lower risk) stays significant-positive under each family definition.",
+    "tpr_at_1pct": "SURVIVES every grouping (4/4): invb - best_single on TPR@1%FPR stays significant-positive under each family definition."
+  }
+}

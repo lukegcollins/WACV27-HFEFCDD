@@ -1,0 +1,1 @@
+Testing checkpoint: training/logs/wacv_vjepa_32fc_s42/checkpoints/epoch=07-video_auc=0.9205.ckpt

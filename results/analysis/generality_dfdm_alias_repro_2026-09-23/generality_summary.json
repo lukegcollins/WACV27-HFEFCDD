@@ -1,0 +1,378 @@
+{
+  "k2_vd": {
+    "lofo": [
+      {
+        "macro_d": -0.0016956421494977263,
+        "macro_sig": false,
+        "micro_d": 0.010476027230791884,
+        "micro_sig": false,
+        "n_fam": 12
+      },
+      {
+        "macro_d": -0.0005456244785321621,
+        "macro_sig": false,
+        "micro_d": 0.011871962311365225,
+        "micro_sig": false,
+        "n_fam": 12
+      },
+      {
+        "macro_d": 0.0053601771754515455,
+        "macro_sig": false,
+        "micro_d": 0.019202544756294238,
+        "micro_sig": true,
+        "n_fam": 12
+      }
+    ],
+    "audit": [
+      {
+        "macro_d": -0.00827618481495093,
+        "macro_sig": false,
+        "micro_d": 0.010476027230791884,
+        "micro_sig": false,
+        "n_fam": 33
+      },
+      {
+        "macro_d": -0.00533606223095615,
+        "macro_sig": false,
+        "micro_d": 0.011871962311365225,
+        "micro_sig": true,
+        "n_fam": 33
+      },
+      {
+        "macro_d": -0.0005277634330372737,
+        "macro_sig": false,
+        "micro_d": 0.019202544756294238,
+        "micro_sig": true,
+        "n_fam": 33
+      }
+    ],
+    "mfe": [
+      {
+        "macro_d": 0.020531889075015592,
+        "macro_sig": true,
+        "micro_d": 0.032843397003032404,
+        "micro_sig": true,
+        "n_fam": 12
+      },
+      {
+        "macro_d": 0.018190400749881985,
+        "macro_sig": true,
+        "micro_d": 0.033351394147833946,
+        "micro_sig": true,
+        "n_fam": 12
+      },
+      {
+        "macro_d": 0.022480216444094148,
+        "macro_sig": true,
+        "micro_d": 0.036970636069893814,
+        "micro_sig": true,
+        "n_fam": 12
+      }
+    ],
+    "lomo": [
+      {
+        "macro_d": 0.02437579680242915,
+        "macro_sig": true,
+        "micro_d": 0.032843397003032404,
+        "micro_sig": true,
+        "n_fam": 33
+      },
+      {
+        "macro_d": 0.023741380586171118,
+        "macro_sig": true,
+        "micro_d": 0.033351394147833946,
+        "micro_sig": true,
+        "n_fam": 33
+      },
+      {
+        "macro_d": 0.02500194437610281,
+        "macro_sig": true,
+        "micro_d": 0.036970636069893814,
+        "micro_sig": true,
+        "n_fam": 33
+      }
+    ]
+  },
+  "k3_vdf": {
+    "lofo": [
+      {
+        "macro_d": -0.0002151810447767466,
+        "macro_sig": false,
+        "micro_d": 0.009350185738521644,
+        "micro_sig": false,
+        "n_fam": 12
+      },
+      {
+        "macro_d": 0.0002671700794423341,
+        "macro_sig": false,
+        "micro_d": 0.009111558139960563,
+        "micro_sig": false,
+        "n_fam": 12
+      },
+      {
+        "macro_d": 0.006549026052427677,
+        "macro_sig": false,
+        "micro_d": 0.014819040966718822,
+        "micro_sig": true,
+        "n_fam": 12
+      }
+    ],
+    "audit": [
+      {
+        "macro_d": -0.006973270851701916,
+        "macro_sig": false,
+        "micro_d": 0.009350185738521644,
+        "micro_sig": false,
+        "n_fam": 33
+      },
+      {
+        "macro_d": -0.0050402541549903306,
+        "macro_sig": false,
+        "micro_d": 0.009111558139960563,
+        "micro_sig": false,
+        "n_fam": 33
+      },
+      {
+        "macro_d": 0.0006495113789109446,
+        "macro_sig": false,
+        "micro_d": 0.014819040966718822,
+        "micro_sig": true,
+        "n_fam": 33
+      }
+    ],
+    "mfe": [
+      {
+        "macro_d": 0.021656364820839047,
+        "macro_sig": true,
+        "micro_d": 0.03213146547266588,
+        "micro_sig": true,
+        "n_fam": 12
+      },
+      {
+        "macro_d": 0.019402617533174987,
+        "macro_sig": true,
+        "micro_d": 0.03211379907153966,
+        "micro_sig": true,
+        "n_fam": 12
+      },
+      {
+        "macro_d": 0.023447732476315913,
+        "macro_sig": true,
+        "micro_d": 0.03411711198173739,
+        "micro_sig": true,
+        "n_fam": 12
+      }
+    ],
+    "lomo": [
+      {
+        "macro_d": 0.02571721708008659,
+        "macro_sig": true,
+        "micro_d": 0.03213146547266588,
+        "micro_sig": true,
+        "n_fam": 33
+      },
+      {
+        "macro_d": 0.0253661440454369,
+        "macro_sig": true,
+        "micro_d": 0.03211379907153966,
+        "micro_sig": true,
+        "n_fam": 33
+      },
+      {
+        "macro_d": 0.0271425559292348,
+        "macro_sig": true,
+        "micro_d": 0.03411711198173739,
+        "micro_sig": true,
+        "n_fam": 33
+      }
+    ]
+  },
+  "k3_vdq": {
+    "lofo": [
+      {
+        "macro_d": -0.0006685238126283114,
+        "macro_sig": false,
+        "micro_d": 0.010996723825647425,
+        "micro_sig": false,
+        "n_fam": 12
+      },
+      {
+        "macro_d": 0.001111014401328242,
+        "macro_sig": false,
+        "micro_d": 0.012146042072145424,
+        "micro_sig": false,
+        "n_fam": 12
+      },
+      {
+        "macro_d": 0.006697814586033256,
+        "macro_sig": false,
+        "micro_d": 0.018884395268898624,
+        "micro_sig": true,
+        "n_fam": 12
+      }
+    ],
+    "audit": [
+      {
+        "macro_d": -0.007563839568593586,
+        "macro_sig": false,
+        "micro_d": 0.010996723825647425,
+        "micro_sig": false,
+        "n_fam": 33
+      },
+      {
+        "macro_d": -0.005464780624088475,
+        "macro_sig": false,
+        "micro_d": 0.012146042072145424,
+        "micro_sig": false,
+        "n_fam": 33
+      },
+      {
+        "macro_d": -0.0015926320006929924,
+        "macro_sig": false,
+        "micro_d": 0.018884395268898624,
+        "micro_sig": true,
+        "n_fam": 33
+      }
+    ],
+    "mfe": [
+      {
+        "macro_d": 0.02139032591344796,
+        "macro_sig": true,
+        "micro_d": 0.0322509481775598,
+        "micro_sig": true,
+        "n_fam": 12
+      },
+      {
+        "macro_d": 0.0205783043698201,
+        "macro_sig": true,
+        "micro_d": 0.03283178868324099,
+        "micro_sig": true,
+        "n_fam": 12
+      },
+      {
+        "macro_d": 0.024270558622894223,
+        "macro_sig": true,
+        "micro_d": 0.03522342348094665,
+        "micro_sig": true,
+        "n_fam": 12
+      }
+    ],
+    "lomo": [
+      {
+        "macro_d": 0.0254693769416119,
+        "macro_sig": true,
+        "micro_d": 0.0322509481775598,
+        "micro_sig": true,
+        "n_fam": 33
+      },
+      {
+        "macro_d": 0.025553817092624817,
+        "macro_sig": true,
+        "micro_d": 0.03283178868324099,
+        "micro_sig": true,
+        "n_fam": 33
+      },
+      {
+        "macro_d": 0.026169133749363232,
+        "macro_sig": true,
+        "micro_d": 0.03522342348094665,
+        "micro_sig": true,
+        "n_fam": 33
+      }
+    ]
+  },
+  "k4_all": {
+    "lofo": [
+      {
+        "macro_d": 0.00033054575959166427,
+        "macro_sig": false,
+        "micro_d": 0.009324799224824987,
+        "micro_sig": false,
+        "n_fam": 12
+      },
+      {
+        "macro_d": 0.0010839827498974053,
+        "macro_sig": false,
+        "micro_d": 0.009360957412507864,
+        "micro_sig": false,
+        "n_fam": 12
+      },
+      {
+        "macro_d": 0.007007520007019717,
+        "macro_sig": false,
+        "micro_d": 0.015467021453733465,
+        "micro_sig": true,
+        "n_fam": 12
+      }
+    ],
+    "audit": [
+      {
+        "macro_d": -0.007078855380514115,
+        "macro_sig": false,
+        "micro_d": 0.009324799224824987,
+        "micro_sig": false,
+        "n_fam": 33
+      },
+      {
+        "macro_d": -0.0060304977818605495,
+        "macro_sig": false,
+        "micro_d": 0.009360957412507864,
+        "micro_sig": false,
+        "n_fam": 33
+      },
+      {
+        "macro_d": -0.0006045053547797285,
+        "macro_sig": false,
+        "micro_d": 0.015467021453733465,
+        "micro_sig": true,
+        "n_fam": 33
+      }
+    ],
+    "mfe": [
+      {
+        "macro_d": 0.022764677564544634,
+        "macro_sig": true,
+        "micro_d": 0.03196190450546865,
+        "micro_sig": true,
+        "n_fam": 12
+      },
+      {
+        "macro_d": 0.021206654884560406,
+        "macro_sig": true,
+        "micro_d": 0.03204966335805037,
+        "micro_sig": true,
+        "n_fam": 12
+      },
+      {
+        "macro_d": 0.024963009933134533,
+        "macro_sig": true,
+        "micro_d": 0.034179688133396,
+        "micro_sig": true,
+        "n_fam": 12
+      }
+    ],
+    "lomo": [
+      {
+        "macro_d": 0.026209990634098883,
+        "macro_sig": true,
+        "micro_d": 0.03196190450546865,
+        "micro_sig": true,
+        "n_fam": 33
+      },
+      {
+        "macro_d": 0.0263446658458254,
+        "macro_sig": true,
+        "micro_d": 0.03204966335805037,
+        "micro_sig": true,
+        "n_fam": 33
+      },
+      {
+        "macro_d": 0.02748897543631652,
+        "macro_sig": true,
+        "micro_d": 0.034179688133396,
+        "micro_sig": true,
+        "n_fam": 33
+      }
+    ]
+  }
+}

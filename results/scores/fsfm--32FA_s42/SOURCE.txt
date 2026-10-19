@@ -1,0 +1,1 @@
+Testing checkpoint: pretrained/fsfm/fsfm_framework_head.ckpt

@@ -1,0 +1,223 @@
+{
+  "by_protocol": {
+    "lofo": {
+      "expert_order": [
+        "dinov3",
+        "vjepa",
+        "fsfm",
+        "freq"
+      ],
+      "allwrong_curve": {
+        "K1": 0.1569452505320178,
+        "K2": 0.07329754304507642,
+        "K3": 0.04855065454310956,
+        "K4": 0.0245131231056942
+      },
+      "diversity_law": {
+        "K1_minus_K2": {
+          "delta": 0.08364770748694138,
+          "lo": 0.06008672755914685,
+          "hi": 0.10221598641571424,
+          "significant": true
+        },
+        "K1_minus_K4": {
+          "delta": 0.1324321274263236,
+          "lo": 0.09420288741083777,
+          "hi": 0.15934393237045794,
+          "significant": true
+        },
+        "K2_minus_K4": {
+          "delta": 0.04878441993938222,
+          "lo": 0.03085720643853171,
+          "hi": 0.06198209006970093,
+          "significant": true
+        }
+      },
+      "fusion_robustness": {
+        "worst_family_auc": {
+          "delta": 0.04121286249979028,
+          "lo": 0.02903526547659696,
+          "hi": 0.05271188647803027,
+          "significant": true
+        },
+        "aurc_lower": {
+          "delta": 0.021257044131663107,
+          "lo": 0.008816765906908951,
+          "hi": 0.02947951011996966,
+          "significant": true
+        },
+        "tpr_at_1pct": {
+          "delta": 0.22480100136647657,
+          "lo": 0.04220599968635416,
+          "hi": 0.2710319706954945,
+          "significant": true
+        }
+      },
+      "points": {
+        "worst_family_auc": {
+          "best_single": 0.8545043325302342,
+          "invb": 0.8957171950300244
+        },
+        "aurc": {
+          "best_single": 0.06492722357450213,
+          "invb": 0.043670179442839026
+        },
+        "tpr_at_1pct": {
+          "best_single": 0.28934456989200047,
+          "invb": 0.514145571258477
+        }
+      },
+      "n_videos": 124056,
+      "n_families": 11
+    },
+    "crossfit": {
+      "expert_order": [
+        "dinov3",
+        "vjepa",
+        "fsfm",
+        "freq"
+      ],
+      "allwrong_curve": {
+        "K1": 0.1529067517895144,
+        "K2": 0.07035532340233443,
+        "K3": 0.04576965241503837,
+        "K4": 0.024456696975559425
+      },
+      "diversity_law": {
+        "K1_minus_K2": {
+          "delta": 0.08255142838717998,
+          "lo": 0.059403090539284546,
+          "hi": 0.10067552139125621,
+          "significant": true
+        },
+        "K1_minus_K4": {
+          "delta": 0.128450054813955,
+          "lo": 0.09037534294023612,
+          "hi": 0.15631814610800066,
+          "significant": true
+        },
+        "K2_minus_K4": {
+          "delta": 0.045898626426775,
+          "lo": 0.0285378830716933,
+          "hi": 0.05999667330852692,
+          "significant": true
+        }
+      },
+      "fusion_robustness": {
+        "worst_family_auc": {
+          "delta": 0.04236502062173009,
+          "lo": 0.03022005602008182,
+          "hi": 0.051599001857150606,
+          "significant": true
+        },
+        "aurc_lower": {
+          "delta": 0.017448454682851063,
+          "lo": 0.006524836871371588,
+          "hi": 0.02718734833335534,
+          "significant": true
+        },
+        "tpr_at_1pct": {
+          "delta": 0.16763793549723044,
+          "lo": 0.05106493514583631,
+          "hi": 0.23186095220908076,
+          "significant": true
+        }
+      },
+      "points": {
+        "worst_family_auc": {
+          "best_single": 0.8554408856543279,
+          "invb": 0.8978059062760579
+        },
+        "aurc": {
+          "best_single": 0.05405811447730342,
+          "invb": 0.03660965979445236
+        },
+        "tpr_at_1pct": {
+          "best_single": 0.4074772480198789,
+          "invb": 0.5751151835171093
+        }
+      },
+      "n_videos": 124056,
+      "n_families": 11
+    },
+    "lodo": {
+      "expert_order": [
+        "dinov3",
+        "vjepa",
+        "fsfm",
+        "freq"
+      ],
+      "allwrong_curve": {
+        "K1": 0.15969400915715484,
+        "K2": 0.07417617850003225,
+        "K3": 0.04852647191590895,
+        "K4": 0.0240455923131489
+      },
+      "diversity_law": {
+        "K1_minus_K2": {
+          "delta": 0.0855178306571226,
+          "lo": 0.061232031467422156,
+          "hi": 0.10328565150304424,
+          "significant": true
+        },
+        "K1_minus_K4": {
+          "delta": 0.13564841684400594,
+          "lo": 0.09518275396069764,
+          "hi": 0.1623429909009383,
+          "significant": true
+        },
+        "K2_minus_K4": {
+          "delta": 0.05013058618688335,
+          "lo": 0.03115637960379376,
+          "hi": 0.06315190628940191,
+          "significant": true
+        }
+      },
+      "fusion_robustness": {
+        "worst_family_auc": {
+          "delta": 0.06773539626981673,
+          "lo": 0.030278020372079717,
+          "hi": 0.079055807493142,
+          "significant": true
+        },
+        "aurc_lower": {
+          "delta": 0.021420910788046282,
+          "lo": 0.008920040821904224,
+          "hi": 0.029964860112919885,
+          "significant": true
+        },
+        "tpr_at_1pct": {
+          "delta": 0.22549154745675942,
+          "lo": 0.04612058568792203,
+          "hi": 0.27332265537842043,
+          "significant": true
+        }
+      },
+      "points": {
+        "worst_family_auc": {
+          "best_single": 0.8279296085312247,
+          "invb": 0.8956650048010414
+        },
+        "aurc": {
+          "best_single": 0.06484118409490824,
+          "invb": 0.04342027330686196
+        },
+        "tpr_at_1pct": {
+          "best_single": 0.2978687051704601,
+          "invb": 0.5233602526272195
+        }
+      },
+      "n_videos": 124056,
+      "n_families": 11
+    }
+  },
+  "seeds": [
+    42,
+    137,
+    1729
+  ],
+  "excluded_families": [
+    "FFpp"
+  ],
+  "verdict": "TAIL POSITIVE under honest LOFO -- diversity law (all-wrong K2->K4 \u22124.9pp, sig); fusion robustness: worst_family_auc, aurc_lower, tpr_at_1pct"
+}

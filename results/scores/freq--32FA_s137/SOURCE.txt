@@ -1,0 +1,1 @@
+Testing checkpoint: training/logs/wacv_freq_32fa_s137/checkpoints/epoch=02-video_auc=0.6216.ckpt

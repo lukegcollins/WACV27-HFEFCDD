@@ -1,0 +1,24 @@
+{
+  "q_majority": 0.390016570008285,
+  "n": 43452,
+  "k": 4,
+  "winner_counts": [
+    14144,
+    16947,
+    9690,
+    2671
+  ],
+  "degenerate": false,
+  "q_ceiling": 0.8437598823625968,
+  "q_ceiling_std": 0.059239788321407555,
+  "n_folds": 12,
+  "q_ceiling_iid": 0.878739778025202,
+  "q_ceiling_iid_std": 0.0007037518140791847,
+  "protocol": "lofo",
+  "experts": [
+    "vjepa",
+    "dinov3",
+    "fsfm",
+    "freq"
+  ]
+}

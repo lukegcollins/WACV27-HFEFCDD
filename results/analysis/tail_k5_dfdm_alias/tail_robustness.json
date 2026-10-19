@@ -1,0 +1,244 @@
+{
+  "by_protocol": {
+    "lofo": {
+      "expert_order": [
+        "dinov3",
+        "vjepa",
+        "fsfm",
+        "xclip",
+        "freq"
+      ],
+      "allwrong_curve": {
+        "K1": 0.15160790450765596,
+        "K2": 0.07066034551535794,
+        "K3": 0.04627328239590046,
+        "K4": 0.036898953634662,
+        "K5": 0.018012212709810058
+      },
+      "diversity_law": {
+        "K1_minus_K2": {
+          "delta": 0.08094755899229802,
+          "lo": 0.0593500303948638,
+          "hi": 0.09975621843824421,
+          "significant": true
+        },
+        "K1_minus_K5": {
+          "delta": 0.13359569179784592,
+          "lo": 0.09798413518617263,
+          "hi": 0.16265645144230353,
+          "significant": true
+        },
+        "K2_minus_K5": {
+          "delta": 0.05264813280554788,
+          "lo": 0.03539741544209375,
+          "hi": 0.0673999071681927,
+          "significant": true
+        },
+        "K4_minus_K5": {
+          "delta": 0.018886740924851944,
+          "lo": 0.008753073041308792,
+          "hi": 0.029023869151927773,
+          "significant": true
+        }
+      },
+      "fusion_robustness": {
+        "worst_family_auc": {
+          "delta": 0.03843952780905846,
+          "lo": 0.029042256627881846,
+          "hi": 0.04792864639338438,
+          "significant": true
+        },
+        "aurc_lower": {
+          "delta": 0.017889392146831565,
+          "lo": 0.008010000856837531,
+          "hi": 0.025778077391857238,
+          "significant": true
+        },
+        "tpr_at_1pct": {
+          "delta": 0.2005480209258711,
+          "lo": 0.040901331229574955,
+          "hi": 0.28635838379239986,
+          "significant": true
+        }
+      },
+      "points": {
+        "worst_family_auc": {
+          "best_single": 0.8541449937712907,
+          "invb": 0.8925845215803492
+        },
+        "aurc": {
+          "best_single": 0.060928661467054,
+          "invb": 0.04303926932022244
+        },
+        "tpr_at_1pct": {
+          "best_single": 0.326867831408548,
+          "invb": 0.5274158523344191
+        }
+      },
+      "n_videos": 130356,
+      "n_families": 12
+    },
+    "crossfit": {
+      "expert_order": [
+        "dinov3",
+        "vjepa",
+        "fsfm",
+        "xclip",
+        "freq"
+      ],
+      "allwrong_curve": {
+        "K1": 0.14786431004326614,
+        "K2": 0.0679907330694406,
+        "K3": 0.04404093405750407,
+        "K4": 0.034152628187425205,
+        "K5": 0.017874129307435024
+      },
+      "diversity_law": {
+        "K1_minus_K2": {
+          "delta": 0.07987357697382554,
+          "lo": 0.0586484625227019,
+          "hi": 0.09928919210008852,
+          "significant": true
+        },
+        "K1_minus_K5": {
+          "delta": 0.12999018073583113,
+          "lo": 0.09360271776844609,
+          "hi": 0.16004915276197276,
+          "significant": true
+        },
+        "K2_minus_K5": {
+          "delta": 0.05011660376200558,
+          "lo": 0.03241828680161432,
+          "hi": 0.06589775849437288,
+          "significant": true
+        },
+        "K4_minus_K5": {
+          "delta": 0.01627849887999018,
+          "lo": 0.00850612126284246,
+          "hi": 0.02476819685849829,
+          "significant": true
+        }
+      },
+      "fusion_robustness": {
+        "worst_family_auc": {
+          "delta": 0.04089923822699526,
+          "lo": 0.02985415647067413,
+          "hi": 0.04768142254302207,
+          "significant": true
+        },
+        "aurc_lower": {
+          "delta": 0.01553780675995025,
+          "lo": 0.0069588665830731845,
+          "hi": 0.02367881845625161,
+          "significant": true
+        },
+        "tpr_at_1pct": {
+          "delta": 0.15564991468900263,
+          "lo": 0.046846721650340886,
+          "hi": 0.23699708841551834,
+          "significant": true
+        }
+      },
+      "points": {
+        "worst_family_auc": {
+          "best_single": 0.8554279407048673,
+          "invb": 0.8963271789318625
+        },
+        "aurc": {
+          "best_single": 0.05096046638086211,
+          "invb": 0.03542265962091186
+        },
+        "tpr_at_1pct": {
+          "best_single": 0.4349137019332459,
+          "invb": 0.5905636166222485
+        }
+      },
+      "n_videos": 130356,
+      "n_families": 12
+    },
+    "lodo": {
+      "expert_order": [
+        "dinov3",
+        "vjepa",
+        "fsfm",
+        "xclip",
+        "freq"
+      ],
+      "allwrong_curve": {
+        "K1": 0.15347970173985087,
+        "K2": 0.07088281321918438,
+        "K3": 0.04606615729233791,
+        "K4": 0.036223879223050724,
+        "K5": 0.017099327994108442
+      },
+      "diversity_law": {
+        "K1_minus_K2": {
+          "delta": 0.08259688852066649,
+          "lo": 0.06060648347720745,
+          "hi": 0.1020318033500977,
+          "significant": true
+        },
+        "K1_minus_K5": {
+          "delta": 0.13638037374574244,
+          "lo": 0.09829501705396416,
+          "hi": 0.1668103863901939,
+          "significant": true
+        },
+        "K2_minus_K5": {
+          "delta": 0.053783485225075936,
+          "lo": 0.03612106455854393,
+          "hi": 0.06854269228413923,
+          "significant": true
+        },
+        "K4_minus_K5": {
+          "delta": 0.019124551228942282,
+          "lo": 0.008885653935406935,
+          "hi": 0.029338564395780847,
+          "significant": true
+        }
+      },
+      "fusion_robustness": {
+        "worst_family_auc": {
+          "delta": 0.06537848631770482,
+          "lo": 0.030000510881422637,
+          "hi": 0.07135381142299668,
+          "significant": true
+        },
+        "aurc_lower": {
+          "delta": 0.018390837740804494,
+          "lo": 0.008523722123947034,
+          "hi": 0.026591621032930893,
+          "significant": true
+        },
+        "tpr_at_1pct": {
+          "delta": 0.20844594897748586,
+          "lo": 0.047271771720763474,
+          "hi": 0.2862219398365523,
+          "significant": true
+        }
+      },
+      "points": {
+        "worst_family_auc": {
+          "best_single": 0.8286805320113467,
+          "invb": 0.8940590183290515
+        },
+        "aurc": {
+          "best_single": 0.060839050795796115,
+          "invb": 0.04244821305499162
+        },
+        "tpr_at_1pct": {
+          "best_single": 0.3333441013630531,
+          "invb": 0.541790050340539
+        }
+      },
+      "n_videos": 130356,
+      "n_families": 12
+    }
+  },
+  "seeds": [
+    42,
+    137,
+    1729
+  ],
+  "verdict": "TAIL POSITIVE under honest LOFO -- diversity law (all-wrong K2->K5 \u22125.3pp, sig); fusion robustness: worst_family_auc, aurc_lower, tpr_at_1pct"
+}

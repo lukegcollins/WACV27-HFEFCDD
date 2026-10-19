@@ -1,0 +1,249 @@
+{
+  "env": {
+    "timestamp": "2026-08-12T10:44:47+00:00",
+    "torch": "2.9.1+cu128",
+    "cuda": "12.8",
+    "gpu": "NVIDIA GeForce RTX 4090",
+    "python": "3.10.12",
+    "host": "hades"
+  },
+  "measurement": {
+    "warmup_iters": 10,
+    "timed_iters": 50,
+    "notes": [
+      "Forward pass only, synthetic GPU-resident inputs; video decode, face cropping and host-to-device copies excluded.",
+      "Backbones run under their own torch.amp.autocast('cuda') (force_fp32=false in every scoring config), matching src/cli/test.py.",
+      "GMACs = FLOPs/2 from torch.utils.flop_counter on a one-video forward.",
+      "Fine-tuned checkpoints not loaded (weight values do not affect params/FLOPs/latency); architecture, LoRA adapters and heads are built exactly as the scoring configs specify.",
+      "X-CLIP subsamples each 16-frame clip to its pretrained 8-frame context (xclip_backbone._adjust_num_frames), so it encodes 16 of the 32 sampled frames per video; its GMACs/ms reflect that, verified against the bare vision tower (81.3 GMACs/frame fp32)."
+    ]
+  },
+  "experts": {
+    "dinov3": {
+      "expert": "dinov3",
+      "label": "DINOv3 ViT-L/16 (LoRA r64)",
+      "config": "configs/experiments/WACV/generated/scoring/dinov3--32FA--score.yaml",
+      "backbone_name": "dinov3_vitl16",
+      "freeze_mode": "lora",
+      "shape": {
+        "mode": "frame",
+        "resolution": 224,
+        "frames_per_unit": 1,
+        "units_per_video": 32,
+        "frames_per_video": 32,
+        "test_batch_units": 512,
+        "videos_per_batch": 16.0
+      },
+      "params": {
+        "backbone_total": 331441152,
+        "backbone_trainable": 28311552,
+        "head_total": 2103298,
+        "head_trainable": 2103298,
+        "total": 333544450,
+        "trainable": 30414850
+      },
+      "flops": {
+        "flops_per_video": 4386087763968,
+        "gmacs_per_video": 2193.043881984,
+        "gmacs_per_frame": 68.532621312,
+        "method": "torch.utils.flop_counter.FlopCounterMode"
+      },
+      "throughput": {
+        "warmup_iters": 10,
+        "timed_iters": 50,
+        "batch_units": 512,
+        "videos_per_batch": 16.0,
+        "ms_per_batch": 1501.9701008801349,
+        "ms_per_video": 93.87313130500843,
+        "videos_per_second": 10.652675436497843,
+        "frames_per_second": 340.88561396793096,
+        "peak_mem_alloc_gb": 6.140624523162842,
+        "peak_mem_reserved_gb": 10.853515625
+      }
+    },
+    "vjepa": {
+      "expert": "vjepa",
+      "label": "V-JEPA 2.1 ViT-L (LoRA r4)",
+      "config": "configs/experiments/WACV/generated/scoring/vjepa--32FC--score.yaml",
+      "backbone_name": "vjepa2_1_vitl_256",
+      "freeze_mode": "lora",
+      "shape": {
+        "mode": "clip",
+        "resolution": 256,
+        "frames_per_unit": 16,
+        "units_per_video": 2,
+        "frames_per_video": 32,
+        "test_batch_units": 32,
+        "videos_per_batch": 16.0
+      },
+      "params": {
+        "backbone_total": 305476608,
+        "backbone_trainable": 1583104,
+        "head_total": 2050,
+        "head_trainable": 2050,
+        "total": 305478658,
+        "trainable": 1585154
+      },
+      "flops": {
+        "flops_per_video": 3324388581376,
+        "gmacs_per_video": 1662.194290688,
+        "gmacs_per_frame": 51.943571584,
+        "method": "torch.utils.flop_counter.FlopCounterMode"
+      },
+      "throughput": {
+        "warmup_iters": 10,
+        "timed_iters": 50,
+        "batch_units": 32,
+        "videos_per_batch": 16.0,
+        "ms_per_batch": 1085.7344236597419,
+        "ms_per_video": 67.85840147873387,
+        "videos_per_second": 14.73656876979912,
+        "frames_per_second": 471.57020063357186,
+        "peak_mem_alloc_gb": 5.051307678222656,
+        "peak_mem_reserved_gb": 6.732421875
+      }
+    },
+    "freq": {
+      "expert": "freq",
+      "label": "FREQ-DCT spectral CNN",
+      "config": "configs/experiments/WACV/generated/scoring/freq--32FA--score.yaml",
+      "backbone_name": "freq_dct_cnn",
+      "freeze_mode": "none",
+      "shape": {
+        "mode": "frame",
+        "resolution": 224,
+        "frames_per_unit": 1,
+        "units_per_video": 32,
+        "frames_per_video": 32,
+        "test_batch_units": 256,
+        "videos_per_batch": 8.0
+      },
+      "params": {
+        "backbone_total": 503296,
+        "backbone_trainable": 503296,
+        "head_total": 527362,
+        "head_trainable": 527362,
+        "total": 1030658,
+        "trainable": 1030658
+      },
+      "flops": {
+        "flops_per_video": 128287113216,
+        "gmacs_per_video": 64.143556608,
+        "gmacs_per_frame": 2.004486144,
+        "method": "torch.utils.flop_counter.FlopCounterMode"
+      },
+      "throughput": {
+        "warmup_iters": 10,
+        "timed_iters": 50,
+        "batch_units": 256,
+        "videos_per_batch": 8.0,
+        "ms_per_batch": 39.78001228068024,
+        "ms_per_video": 4.97250153508503,
+        "videos_per_second": 201.10602137459168,
+        "frames_per_second": 6435.392683986934,
+        "peak_mem_alloc_gb": 3.7633142471313477,
+        "peak_mem_reserved_gb": 5.416015625
+      }
+    },
+    "fsfm": {
+      "expert": "fsfm",
+      "label": "FSFM ViT-L/16 face FM (frozen)",
+      "config": "configs/experiments/WACV/generated/scoring/fsfm--32FA--score.yaml",
+      "backbone_name": "fsfm_vitl16",
+      "freeze_mode": "full",
+      "shape": {
+        "mode": "frame",
+        "resolution": 224,
+        "frames_per_unit": 1,
+        "units_per_video": 32,
+        "frames_per_video": 32,
+        "test_batch_units": 256,
+        "videos_per_batch": 8.0
+      },
+      "params": {
+        "backbone_total": 303303682,
+        "backbone_trainable": 0,
+        "head_total": 2050,
+        "head_trainable": 2050,
+        "total": 303305732,
+        "trainable": 2050
+      },
+      "flops": {
+        "flops_per_video": 3939436199936,
+        "gmacs_per_video": 1969.718099968,
+        "gmacs_per_frame": 61.553690624,
+        "method": "torch.utils.flop_counter.FlopCounterMode"
+      },
+      "throughput": {
+        "warmup_iters": 10,
+        "timed_iters": 50,
+        "batch_units": 256,
+        "videos_per_batch": 8.0,
+        "ms_per_batch": 285.95149993896484,
+        "ms_per_video": 35.743937492370605,
+        "videos_per_second": 27.976772290782062,
+        "frames_per_second": 895.256713305026,
+        "peak_mem_alloc_gb": 2.653351306915283,
+        "peak_mem_reserved_gb": 3.345703125
+      }
+    },
+    "xclip": {
+      "expert": "xclip",
+      "label": "X-CLIP ViT-L/14 (LoRA r16)",
+      "config": "configs/experiments/WACV/generated/xclip--32XC--s42.yaml",
+      "backbone_name": "xclip_large_patch14",
+      "freeze_mode": "lora",
+      "shape": {
+        "mode": "clip",
+        "resolution": 256,
+        "frames_per_unit": 16,
+        "units_per_video": 2,
+        "frames_per_video": 32,
+        "test_batch_units": 8,
+        "videos_per_batch": 4.0
+      },
+      "params": {
+        "backbone_total": 578819329,
+        "backbone_trainable": 3145728,
+        "head_total": 2050,
+        "head_trainable": 2050,
+        "total": 578821379,
+        "trainable": 3147778
+      },
+      "flops": {
+        "flops_per_video": 2613489704960,
+        "gmacs_per_video": 1306.74485248,
+        "gmacs_per_frame": 40.83577664,
+        "method": "torch.utils.flop_counter.FlopCounterMode"
+      },
+      "throughput": {
+        "warmup_iters": 10,
+        "timed_iters": 50,
+        "batch_units": 8,
+        "videos_per_batch": 4.0,
+        "ms_per_batch": 189.49494425905868,
+        "ms_per_video": 47.37373606476467,
+        "videos_per_second": 21.10874258751514,
+        "frames_per_second": 675.4797628004845,
+        "peak_mem_alloc_gb": 3.1808128356933594,
+        "peak_mem_reserved_gb": 3.630859375
+      }
+    }
+  },
+  "combiners_cpu": {
+    "n_videos": 10000,
+    "k_experts": 4,
+    "gate_input_dim": 14,
+    "repeats_median": 20,
+    "sec_per_10k": {
+      "isotonic_apply_plus_invb": 0.0015475889667868614,
+      "stack_logistic_predict": 8.655950659886003e-05,
+      "gate_feats_plus_hgb_predict_proba": 0.01928435795707628
+    },
+    "us_per_video": {
+      "isotonic_apply_plus_invb": 0.15475889667868614,
+      "stack_logistic_predict": 0.008655950659886003,
+      "gate_feats_plus_hgb_predict_proba": 1.9284357957076281
+    }
+  }
+}

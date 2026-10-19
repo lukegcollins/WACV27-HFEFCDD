@@ -1,0 +1,1 @@
+Testing checkpoint: training/logs/wacv_xclip_32xc_s1729/checkpoints/epoch=02-video_auc=0.7635.ckpt

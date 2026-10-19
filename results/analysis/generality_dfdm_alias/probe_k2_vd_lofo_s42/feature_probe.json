@@ -1,0 +1,180 @@
+{
+  "fold_mode": "family",
+  "eval_mode": "family",
+  "per_family": [
+    {
+      "family": "CDF",
+      "n_real": 643,
+      "n_fake": 7422,
+      "probe_auc": 0.8630646227243373,
+      "invb_auc": 0.9101478601928695,
+      "delta": -0.04708323746853227
+    },
+    {
+      "family": "DFD-C23",
+      "n_real": 363,
+      "n_fake": 3057,
+      "probe_auc": 0.9887977824457439,
+      "invb_auc": 0.9786994758000199,
+      "delta": 0.010098306645723976
+    },
+    {
+      "family": "DFDC",
+      "n_real": 2761,
+      "n_fake": 2976,
+      "probe_auc": 0.8909535367815151,
+      "invb_auc": 0.8572078377594218,
+      "delta": 0.033745699022093345
+    },
+    {
+      "family": "DS",
+      "n_real": 3277,
+      "n_fake": 2763,
+      "probe_auc": 0.9140085247413094,
+      "invb_auc": 0.899272405056972,
+      "delta": 0.014736119684337412
+    },
+    {
+      "family": "DeFo",
+      "n_real": 1100,
+      "n_fake": 1088,
+      "probe_auc": 0.9966995320855616,
+      "invb_auc": 0.9756768048128343,
+      "delta": 0.02102272727272736
+    },
+    {
+      "family": "FAVC",
+      "n_real": 998,
+      "n_fake": 1988,
+      "probe_auc": 0.9889643472054774,
+      "invb_auc": 0.9924779135736261,
+      "delta": -0.0035135663681487017
+    },
+    {
+      "family": "FFIW10K",
+      "n_real": 1734,
+      "n_fake": 1734,
+      "probe_auc": 0.9294721620244543,
+      "invb_auc": 0.9187268604436143,
+      "delta": 0.010745301580839972
+    },
+    {
+      "family": "FFpp",
+      "n_real": 840,
+      "n_fake": 1260,
+      "probe_auc": 0.9915589569160997,
+      "invb_auc": 0.98906462585034,
+      "delta": 0.0024943310657596918
+    },
+    {
+      "family": "IDFv1",
+      "n_real": 1841,
+      "n_fake": 1849,
+      "probe_auc": 0.9914480249611561,
+      "invb_auc": 0.984140611849146,
+      "delta": 0.007307413112010108
+    },
+    {
+      "family": "KoDF-BM",
+      "n_real": 2200,
+      "n_fake": 2200,
+      "probe_auc": 0.910849173553719,
+      "invb_auc": 0.9181862603305786,
+      "delta": -0.007337086776859625
+    },
+    {
+      "family": "PGF",
+      "n_real": 630,
+      "n_fake": 630,
+      "probe_auc": 0.9692995716805242,
+      "invb_auc": 0.9484429327286471,
+      "delta": 0.02085663895187706
+    },
+    {
+      "family": "UADFV",
+      "n_real": 49,
+      "n_fake": 49,
+      "probe_auc": 0.9775093710953769,
+      "invb_auc": 0.9762598917117867,
+      "delta": 0.001249479383590213
+    }
+  ],
+  "n_videos": 43452,
+  "n_families": 12,
+  "feature_dim": 2048,
+  "pred_cols": [
+    "p_dinov3",
+    "p_vjepa"
+  ],
+  "best_single": "dinov3",
+  "macro_auc": {
+    "best_single": 0.9273614887069023,
+    "mean": 0.9457698770033822,
+    "stack": 0.9456063441564838,
+    "invb": 0.9456919566758213,
+    "gate": 0.9458488954735408,
+    "probe": 0.951052133851273
+  },
+  "micro_auc": {
+    "best_single": 0.9063289690044598,
+    "mean": 0.9280734171264924,
+    "stack": 0.926405546260392,
+    "invb": 0.9278387081381625,
+    "gate": 0.9265439790490737,
+    "probe": 0.9470412528944567
+  },
+  "ci_probe_minus": {
+    "invb": {
+      "delta": 0.0053601771754515455,
+      "lo": -0.006733489156896101,
+      "hi": 0.014691728254364447,
+      "p_two_sided": 0.38,
+      "significant": false,
+      "alpha": 0.05,
+      "n_boot": 1000
+    },
+    "mean": {
+      "delta": 0.005282256847890539,
+      "lo": -0.006707380311857062,
+      "hi": 0.014709939655867766,
+      "p_two_sided": 0.384,
+      "significant": false,
+      "alpha": 0.05,
+      "n_boot": 1000
+    },
+    "best_single": {
+      "delta": 0.023690645144370675,
+      "lo": 0.012819778908196472,
+      "hi": 0.0366270752672719,
+      "p_two_sided": 0.0,
+      "significant": true,
+      "alpha": 0.05,
+      "n_boot": 1000
+    }
+  },
+  "ci_probe_minus_micro": {
+    "invb": {
+      "delta": 0.019202544756294238,
+      "lo": 0.007797225093793106,
+      "hi": 0.025922758896879054,
+      "significant": true,
+      "n_boot": 1000
+    },
+    "mean": {
+      "delta": 0.018967835767964347,
+      "lo": 0.007878100872875552,
+      "hi": 0.026028101567663275,
+      "significant": true,
+      "n_boot": 1000
+    },
+    "best_single": {
+      "delta": 0.040712283889996925,
+      "lo": 0.020637290868389373,
+      "hi": 0.05625828602774591,
+      "significant": true,
+      "n_boot": 1000
+    }
+  },
+  "n_boot": 1000,
+  "verdict": "PROBE TIES invb (ceiling is the experts, not the combiner)"
+}
