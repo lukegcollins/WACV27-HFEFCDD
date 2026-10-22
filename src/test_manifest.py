@@ -34,7 +34,7 @@ REPORT = ROOT / "results" / "REPRODUCE_REPORT.md"
 # (sections/08_supplementary); the template-only labels of the journal class are not part of the paper
 EXPECTED = {
     "fig:protocols", "tab:main", "tab:perfamily", "tab:ladder", "tab:tail", "fig:2x2",
-    "fig:supp_pipelines", "fig:supp_leakage", "tab:supp_theorem", "tab:supp_2x2", "fig:supp_bars",
+    "fig:supp_pipelines", "fig:supp_leakage", "fig:supp_flow", "tab:supp_theorem", "tab:supp_2x2", "fig:supp_bars",
     "tab:supp_familyrobust", "tab:supp_tailfamilyrobust", "tab:supp_ffppexcluded", "tab:supp_efficiency",
 }
 
@@ -206,7 +206,7 @@ def test_features_and_gpu_rows_match_the_report():
 def test_figure_rows_carry_the_comparison_lines():
     text = MANIFEST.read_text(encoding="utf-8")
     comparison = (ROOT / "figures" / "COMPARISON.md").read_text(encoding="utf-8")
-    for stem in ("fig1_protocols", "fig2_generality", "figS1_pipelines", "figS2_leakage", "figS3_bars"):
+    for stem in ("fig1_protocols", "fig2_generality", "figS1_pipelines", "figS2_leakage", "figS3_flow", "figS4_bars"):
         assert f"`{stem}`" in comparison and f"`{stem}`" in text, stem
     assert "Pixel-identical at 100 dpi" in text
 

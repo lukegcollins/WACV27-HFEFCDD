@@ -6,12 +6,13 @@ Each regenerated figure was rendered with `pdftoppm -r 100` and compared with th
   `results/analysis/generality_dfdm_alias`. Pixel-identical at 100 dpi to `assets/figures/generality_2x2.pdf`
   of the camera-ready; extracted text identical (lofo +0.21pp 0/12, audit -0.45pp 0/12, mfe +2.17pp 12/12,
   lomo +2.57pp 12/12), matching the paper text.
-- `figS3_bars` (supplementary Fig. S3, supplementary p. 4): same root. Pixel-identical at 100 dpi to
+- `figS4_bars` (supplementary Fig. S4, supplementary p. 4): same root. Pixel-identical at 100 dpi to
   `assets/figures/generality_bars.pdf`; extracted text identical.
 - `fig1_protocols` (main Fig. 1, paper p. 5): TikZ schematic, cropped from `pdfs/paper.pdf` (page 5). It is the
   camera-ready drawing itself, so it matches by construction; the crop was checked visually (no caption or body text).
 - `figS1_pipelines` (supplementary Fig. S1, supplementary p. 2): cropped from `pdfs/supplementary.pdf`, same check.
 - `figS2_leakage` (supplementary Fig. S2, supplementary p. 2): cropped from `pdfs/supplementary.pdf`, same check.
+- `figS3_flow` (supplementary Fig. S3, supplementary p. 3): cropped from `pdfs/supplementary.pdf`, same check.
 
 Root choice: `generality_dfdm_alias` is the camera-ready-named root. `generality_dfdm_alias_repro_2026-09-23`
 yields byte-identical figure PDFs and PNGs, so the choice does not change the output.
@@ -19,7 +20,7 @@ The PDF crops are cut by ghostscript (pdfTeX, which pdfcrop uses, writes an unpi
 /ID and XMP uuid are overwritten, so a second run with the same toolchain is byte-identical.
 
 Toolchain: the committed files were made with matplotlib 3.10.8 (the pin in `uv.lock`) for the two redrawn figures,
-and with GPL Ghostscript 9.55.0 and poppler 22.02.0 (`pdftocairo`, `pdftoppm`, `pdfinfo`) for the three crops; each
+and with GPL Ghostscript 9.55.0 and poppler 22.02.0 (`pdftocairo`, `pdftoppm`, `pdfinfo`) for the four crops; each
 PDF's Producer field records its tool. Other versions give visually identical files with different bytes, so running
 `make_figures.py` into `figures/` with another toolchain shows the tracked files as changed. The tests never write
 into `figures/` and never compare bytes with these files: they regenerate into a temporary directory and check that

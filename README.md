@@ -15,7 +15,7 @@ The paper asks how to combine frozen foundation-model experts for cross-domain v
 |---|---|---|
 | `src/routing/` | The analysis code behind every shipped output, vendored from the Deepfake Workbench with its tests. `src/routing/SOURCE.md` records the commits and every edit. | 4, 5, supplementary |
 | `src/tables/` | `main_tables.py` prints Tables 1 to 4 and `supp_tables.py` prints Tables S1 to S6 and the numbers quoted in the text, each from the shipped outputs, with tests against fixtures typed from the paper. | 5, supplementary |
-| `src/figures/` | `make_figures.py` regenerates the two data figures and crops the three schematics. | 1, 5, supplementary |
+| `src/figures/` | `make_figures.py` regenerates the two data figures and crops the four schematics. | 1, 5, supplementary |
 | `src/reproduce.py` | Tier A: recomputes the shipped analysis outputs from the shipped per-video scores and compares them with the shipped files. | 5, supplementary |
 | `src/checkpoints/` | Extraction of the released model parts, the bitwise check that they rebuild the evaluated models, their reassembly from a release file and its base weights, and the FSFM head rebuild. | 4 |
 | `results/` | Per-video scores, analysis outputs, feature-probe outputs, pre-registrations and verdicts, and the efficiency measurements. `results/README.md` describes each folder. | 5, supplementary |
@@ -38,7 +38,7 @@ uv run python src/tables/main_tables.py table3
 
 The last command prints Table 3, the leakage ladder, from `results/analysis/leakage_table_dfdm_alias/leakage_table.json` and needs no other input. Every command in `MANIFEST.md` is run from the repository root.
 
-Requirements: Python 3.12 and [uv](https://docs.astral.sh/uv/). The three cropped schematics also need the `poppler-utils` and `ghostscript` packages (`pdftocairo`, `pdftoppm`, `pdfinfo` and `gs` on the path). Without them, `uv run python src/figures/make_figures.py --only generated` still redraws the two data figures, the tests of those two figures run, and the crop tests skip with a reason. The tests write figures into a temporary directory, never into `figures/`.
+Requirements: Python 3.12 and [uv](https://docs.astral.sh/uv/). The four cropped schematics also need the `poppler-utils` and `ghostscript` packages (`pdftocairo`, `pdftoppm`, `pdfinfo` and `gs` on the path). Without them, `uv run python src/figures/make_figures.py --only generated` still redraws the two data figures, the tests of those two figures run, and the crop tests skip with a reason. The tests write figures into a temporary directory, never into `figures/`.
 
 ## Headline results
 
@@ -60,7 +60,7 @@ The statements are scoped as the paper scopes them. The corner theorem locates t
 
 Listed per paper element in `MANIFEST.md`, in three groups.
 
-- **From shipped outputs.** Tables 1 to 4, S1 to S5 and the inline numbers print from the analysis outputs in `results/`; the three numbers of the supplementary's empirical check of step (v) of the proof are instead recomputed from the shipped scores by `uv run python src/tables/interval_check.py` (under a minute of CPU). Figures 2 and S3 are redrawn from `results/analysis/generality_dfdm_alias`. Figures 1, S1 and S2 are TikZ drawings; `src/figures/make_figures.py` crops them from the camera-ready PDFs, and `figures/COMPARISON.md` records the check against the paper.
+- **From shipped outputs.** Tables 1 to 4, S1 to S5 and the inline numbers print from the analysis outputs in `results/`; the three numbers of the supplementary's empirical check of step (v) of the proof are instead recomputed from the shipped scores by `uv run python src/tables/interval_check.py` (under a minute of CPU). Figures 2 and S4 are redrawn from `results/analysis/generality_dfdm_alias`. Figures 1, S1, S2 and S3 are TikZ drawings; `src/figures/make_figures.py` crops them from the camera-ready PDFs, and `figures/COMPARISON.md` records the check against the paper.
 - **Tier A, from shipped scores.** `src/reproduce.py` runs the released analysis entry points on `results/scores` and compares every file of the shipped outputs with the recomputed one: JSON leaf by leaf at absolute tolerance 1e-9, Markdown and LaTeX byte for byte. In the recorded run, 50 files across 25 entries were equal, 46 of them byte for byte. The full run takes about 70 minutes of CPU; `--only <entry>` runs one entry. `results/REPRODUCE_REPORT.md` is the record and lists what is not recomputed and why.
 - **Not regenerated.** Elements that rest on per-frame features (the feature-probe cells, the content router and the probe block of the equivalence output) need features that are not shipped; their outputs ship, and the report states what a recompute would take. The supplementary describes these features as "too large to ship in the evaluation-only snapshot, whose extraction recipe regenerates them". That extraction is not in this repository. It runs in the Deepfake Workbench, the evaluation framework the paper uses, and a dfwb-research adapter for it is planned. Table S6 is typed from `results/efficiency/results.json`, which is a GPU timing.
 

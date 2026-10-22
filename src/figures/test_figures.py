@@ -1,4 +1,4 @@
-"""The figures regenerate into a scratch directory: the two matplotlib figures always, the three crops when the PDF
+"""The figures regenerate into a scratch directory: the two matplotlib figures always, the four crops when the PDF
 tools are on the path.
 
 No test writes into figures/. No test compares bytes with the committed figures either: those bytes depend on the

@@ -1,14 +1,15 @@
 """Regenerate the figures of the paper into figures/ (or --out DIR).
 
-  Fig. 2  (fig2_generality)  and Fig. S3 (figS3_bars) are re-drawn from the analysis outputs by
+  Fig. 2  (fig2_generality)  and Fig. S4 (figS4_bars) are re-drawn from the analysis outputs by
   routing.run_generality_figures (root: results/analysis/generality_dfdm_alias). They need matplotlib only.
-  Fig. 1 (fig1_protocols), Fig. S1 (figS1_pipelines) and Fig. S2 (figS2_leakage) are TikZ schematics
+  Fig. 1 (fig1_protocols), Fig. S1 (figS1_pipelines), Fig. S2 (figS2_leakage) and Fig. S3 (figS3_flow) are TikZ
+  schematics
   with no data behind them; they are cropped from the shipped camera-ready PDFs in pdfs/
   (pdftocairo, ghostscript, pdftoppm, pdfinfo). Only the crops need those tools.
 
 Usage:  uv run python src/figures/make_figures.py [--only generated|crops|all] [--out DIR]
         --only generated   the two matplotlib figures
-        --only crops       the three cropped schematics (needs poppler-utils and ghostscript)
+        --only crops       the four cropped schematics (needs poppler-utils and ghostscript)
         --only all         both (the default)
 """
 
@@ -34,11 +35,12 @@ CROPS = [
     ("fig1_protocols", "paper.pdf", 5, 50, 55, 300, 158),
     ("figS1_pipelines", "supplementary.pdf", 2, 50, 40, 562, 283),
     ("figS2_leakage", "supplementary.pdf", 2, 50, 366, 562, 482),
+    ("figS3_flow", "supplementary.pdf", 3, 50, 66, 562, 258),
 ]
 PAGE_WIDTH, PAGE_HEIGHT = 612, 792  # US letter, both PDFs
 TOOLS = {"pdftocairo": "poppler-utils", "pdftoppm": "poppler-utils", "pdfinfo": "poppler-utils", "gs": "ghostscript"}
 # the two redrawn figures: (name written by routing.run_generality_figures, output stem)
-GENERATED = [("generality_2x2", "fig2_generality"), ("generality_bars", "figS3_bars")]
+GENERATED = [("generality_2x2", "fig2_generality"), ("generality_bars", "figS4_bars")]
 
 
 def check_tools() -> None:
@@ -126,7 +128,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--out", type=Path, default=REPO / "figures")
     ap.add_argument("--only", choices=("generated", "crops", "all"), default="all",
-                    help="generated: the two matplotlib figures; crops: the three schematics cut from the PDFs "
+                    help="generated: the two matplotlib figures; crops: the four schematics cut from the PDFs "
                          "(needs poppler-utils and ghostscript); all: both (default)")
     a = ap.parse_args()
     do_generated, do_crops = a.only in ("generated", "all"), a.only in ("crops", "all")
